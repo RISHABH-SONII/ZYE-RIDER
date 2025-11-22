@@ -1,3 +1,4 @@
+import 'package:zye_rides/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:zye_rides/features/settings/presentation/screens/settings_page.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:zye_rides/core/helpers/app_localization/locales.dart';
@@ -35,6 +36,7 @@ class MyApp extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => LanguageBloc()..add(LoadLanguage())),
         BlocProvider(create: (_) => ThemeBloc()..add(LoadTheme())),
+        BlocProvider(create: (_) => AuthBloc()),
         // BlocProvider<LanguageCubit>(
         //   create: (context) => LanguageCubit()..getCurrentLanguage(),
         // ),
@@ -56,11 +58,13 @@ class MyAppEntrance extends StatelessWidget {
       builder: (_, themeState) {
         return BlocBuilder<LanguageBloc, LanguageState>(
           builder: (_, langState) {
-            return MaterialApp(
+            return MaterialApp.router(
+              routerConfig: appRouter,
               theme: themeState.themeData,
               darkTheme: themeState.themeData,
               themeMode: ThemeMode.light,
               locale: langState.locale,
+
               supportedLocales: const [
                 Locale('en'),
                 Locale('kn'),
@@ -68,13 +72,14 @@ class MyAppEntrance extends StatelessWidget {
                 Locale('bn'),
                 Locale('hi'),
               ],
+
               localizationsDelegates: const [
                 AppLocalizationsDelegate(),
                 ...GlobalMaterialLocalizations.delegates,
                 GlobalWidgetsLocalizations.delegate,
               ],
-              home: const Settings(),
-              routes: PageRoutes().routes(),
+
+              debugShowCheckedModeBanner: false,
             );
           },
         );

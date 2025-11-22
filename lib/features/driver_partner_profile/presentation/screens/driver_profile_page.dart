@@ -1187,6 +1187,7 @@
 // }
 import 'package:flutter/material.dart';
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
@@ -1227,7 +1228,7 @@ class DriverProfilePage extends StatelessWidget {
                 color: Theme.of(context).primaryColor,
                 size: 20,
               ),
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => context.pop(),
             ),
             title: Text(
               AppLocalizations.of(context)?.editProfile ?? 'Edit Profile',
@@ -1487,7 +1488,8 @@ class ProfileFormViewState extends State<ProfileFormView> {
         );
 
         // Navigate to account page
-        Navigator.popAndPushNamed(context, PageRoutes.accountPage);
+        // Navigator.popAndPushNamed(context, PageRoutes.accountPage);
+        context.go("/account");
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

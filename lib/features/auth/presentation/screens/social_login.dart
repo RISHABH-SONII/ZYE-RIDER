@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
 import 'package:zye_rides/core/helpers/app_localization/locales.dart';
 import 'package:zye_rides/features/auth/presentation/service/login_navigator.dart';
@@ -72,7 +73,8 @@ class SocialLogInState extends State<SocialLogIn> {
               child: BottomBar(
                   text: AppLocalizations.of(context)!.continueText,
                   onTap: () {
-                    Navigator.pushNamed(context, LoginRoutes.verification);
+                    context.go("/login/otp");
+                    // Navigator.pushNamed(context, LoginRoutes.verification);
                   }),
             )
           ],

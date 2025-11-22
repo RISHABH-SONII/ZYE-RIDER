@@ -391,6 +391,7 @@
 import 'dart:async';
 
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/themes/colors.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:zye_rides/features/order_map/presentation/bloc/order_map_bloc.dart';
@@ -1132,8 +1133,10 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
           ),
           ElevatedButton(
             onPressed: () {
-              Navigator.pop(context);
-              Navigator.pushReplacementNamed(context, PageRoutes.acceptedPage);
+              context.pop();
+              context.go("/ride/accepted");
+              // Navigator.pop(context);
+              // Navigator.pushReplacementNamed(context, PageRoutes.acceptedPage);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: kMainColor,
@@ -1214,7 +1217,7 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
           ),
           ElevatedButton(
             onPressed: () {
-              Navigator.pop(context);
+              context.pop();
               // Show next ride or navigate back
             },
             style: ElevatedButton.styleFrom(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:zye_rides/core/themes/colors.dart';
@@ -154,7 +155,7 @@ class _ViewOrderDetailsPageState extends State<ViewOrderDetailsPage> {
         centerTitle: true,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: accentColor),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => context.pop(),
         ),
         actions: [
           IconButton(
@@ -867,7 +868,8 @@ class _ViewOrderDetailsPageState extends State<ViewOrderDetailsPage> {
         children: [
           ElevatedButton.icon(
             onPressed: () {
-              Navigator.pushNamed(context, PageRoutes.deliverySuccessful);
+              context.push("/ride/success");
+              // Navigator.pushNamed(context, PageRoutes.deliverySuccessful);
             },
             icon: const Icon(Icons.check_circle),
             label: const Text("Mark as Delivered"),
@@ -886,7 +888,8 @@ class _ViewOrderDetailsPageState extends State<ViewOrderDetailsPage> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () {
-                    Navigator.pushNamed(context, PageRoutes.chatPage);
+                    context.push("/chat");
+                    // Navigator.pushNamed(context, PageRoutes.chatPage);
                   },
                   icon: const Icon(Icons.message),
                   label: const Text("Chat"),

@@ -490,6 +490,7 @@
 //   }
 // }
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/themes/colors.dart';
 import 'package:zye_rides/core/themes/style.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
@@ -679,17 +680,20 @@ class WalletContent extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
+              const Text(
                 '₹520.50',
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               ElevatedButton(
-                onPressed: () =>
-                    Navigator.pushNamed(context, PageRoutes.addToBank),
+                onPressed: () {
+                  context.push("/bank/add");
+                },
+                // onPressed: () =>
+                //     Navigator.pushNamed(context, PageRoutes.addToBank),
                 style: ElevatedButton.styleFrom(
                   foregroundColor: kMainColor,
                   backgroundColor: Colors.white,

@@ -129,6 +129,7 @@
 // }
 import 'package:flutter/material.dart';
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:confetti/confetti.dart';
 import 'dart:math';
@@ -196,7 +197,7 @@ class _DeliverySuccessfulState extends State<DeliverySuccessful> {
                           IconButton(
                             icon:
                                 Icon(Icons.arrow_back, color: Colors.grey[800]),
-                            onPressed: () => Navigator.pop(context),
+                            onPressed: () => context.pop(),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                           ),
@@ -543,8 +544,11 @@ class _DeliverySuccessfulState extends State<DeliverySuccessful> {
 
                     // Back to home button
                     ElevatedButton(
-                      onPressed: () => Navigator.popAndPushNamed(
-                          context, PageRoutes.accountPage),
+                      onPressed: () {
+                        context.go("/account");
+                      },
+                      // onPressed: () => Navigator.popAndPushNamed(
+                      //     context, PageRoutes.accountPage),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryColor,
                         foregroundColor: Colors.white,

@@ -1,4 +1,5 @@
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
 import 'package:zye_rides/core/themes/colors.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
@@ -587,7 +588,8 @@ class _SupportPageState extends State<SupportPage> {
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () {
-                Navigator.pop(context);
+                // Navigator.pop(context);
+                context.pop();
                 _messageController.clear();
               },
               style: ElevatedButton.styleFrom(

@@ -1,4 +1,5 @@
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/config/app_config.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:zye_rides/core/helpers/app_localization/locales.dart';
@@ -253,7 +254,8 @@ class SettingsState extends State<Settings> {
                     _languageBloc.add(ChangeLanguage(selectedLocal!));
                     // _themeCubit.setTheme(darkTheme);
                     // _languageCubit.setCurrentLanguage(selectedLocal!, true);
-                    Navigator.pushNamed(context, PageRoutes.loginNavigator);
+                    // Navigator.pushNamed(context, PageRoutes.loginNavigator);
+                    context.go("/login");
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: kMainColor,

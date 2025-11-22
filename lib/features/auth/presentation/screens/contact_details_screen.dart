@@ -615,6 +615,7 @@
 //   }
 // }
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
 import 'package:zye_rides/core/helpers/app_localization/locales.dart';
 import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
@@ -634,7 +635,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   Widget build(BuildContext context) {
     // Get the mobile number from route arguments
     final String mobileNumber =
-        ModalRoute.of(context)?.settings.arguments as String? ?? '';
+        GoRouterState.of(context).extra as String?  ?? '';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
@@ -648,7 +649,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
             color: Theme.of(context).primaryColor,
             size: 20,
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => context.pop(context),
         ),
         title: Text(
           AppLocalizations.of(context)!.register!,
@@ -1255,7 +1256,8 @@ class RegisterFormState extends State<RegisterForm> {
                     await _saveUserData();
 
                     // Navigate to verification screen
-                    Navigator.pushNamed(context, LoginRoutes.verification);
+                    // Navigator.pushNamed(context, LoginRoutes.verification);
+                    context.go("/login/otp");
                   }
                 },
                 style: ElevatedButton.styleFrom(

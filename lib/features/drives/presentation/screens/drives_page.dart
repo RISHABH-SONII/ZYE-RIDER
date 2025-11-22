@@ -443,6 +443,7 @@
 //   }
 // }
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/themes/colors.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
@@ -533,7 +534,7 @@ class DrivesPage extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => context.pop(),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                 ),
@@ -579,7 +580,7 @@ class DrivesPage extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => context.pop(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: kMainColor,
                   foregroundColor: Colors.white,
@@ -951,7 +952,8 @@ class Drives extends StatelessWidget {
                   TextButton.icon(
                     onPressed: () {
                       // Show ride details
-                      Navigator.popAndPushNamed(context, PageRoutes.viewdetail);
+                      context.go("/ride/details");
+                      // Navigator.popAndPushNamed(context, PageRoutes.viewdetail);
                     },
                     icon: Icon(
                       Icons.visibility_outlined,

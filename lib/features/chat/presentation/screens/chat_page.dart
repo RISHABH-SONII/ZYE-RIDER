@@ -210,6 +210,7 @@
 // }
 import 'package:flutter/material.dart';
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
 import 'package:zye_rides/core/helpers/app_localization/locales.dart';
 import 'package:zye_rides/core/themes/colors.dart';
@@ -325,7 +326,7 @@ class ChatWidgetState extends State<ChatWidget> {
             backgroundColor: Colors.white,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.black87),
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => context.pop(),
             ),
             titleSpacing: 0,
             title: Row(

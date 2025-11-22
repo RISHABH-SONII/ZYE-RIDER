@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
 import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'package:zye_rides/core/themes/colors.dart';
@@ -90,8 +91,9 @@ class AccountState extends State<Account> {
                     title: AppLocalizations.of(context)!.homeText ?? 'Home',
                     onTap: () {
                       _setSelectedIndex(0);
-                      Navigator.popAndPushNamed(
-                          context, PageRoutes.accountPage);
+                      context.go("/account");
+                      // Navigator.popAndPushNamed(
+                      //     context, PageRoutes.accountPage);
                     },
                   ),
                   _buildElegantMenuItem(
@@ -101,7 +103,8 @@ class AccountState extends State<Account> {
                     title: AppLocalizations.of(context)!.drives ?? 'Drives',
                     onTap: () {
                       _setSelectedIndex(1);
-                      Navigator.popAndPushNamed(context, PageRoutes.drivesPage);
+                      context.go("/drives");
+                      // Navigator.popAndPushNamed(context, PageRoutes.drivesPage);
                     },
                   ),
                   _buildElegantMenuItem(
@@ -111,8 +114,9 @@ class AccountState extends State<Account> {
                     title: AppLocalizations.of(context)!.insight ?? 'Insight',
                     onTap: () {
                       _setSelectedIndex(2);
-                      Navigator.popAndPushNamed(
-                          context, PageRoutes.insightPage);
+                      context.go("/insights");
+                      // Navigator.popAndPushNamed(
+                      //     context, PageRoutes.insightPage);
                     },
                   ),
                   _buildElegantMenuItem(
@@ -122,7 +126,8 @@ class AccountState extends State<Account> {
                     title: AppLocalizations.of(context)!.wallet ?? 'Wallet',
                     onTap: () {
                       _setSelectedIndex(3);
-                      Navigator.popAndPushNamed(context, PageRoutes.walletPage);
+                      context.go("/wallet");
+                      // Navigator.popAndPushNamed(context, PageRoutes.walletPage);
                     },
                   ),
 
@@ -150,7 +155,8 @@ class AccountState extends State<Account> {
                         'Terms & Conditions',
                     onTap: () {
                       _setSelectedIndex(4);
-                      Navigator.popAndPushNamed(context, PageRoutes.tncPage);
+                      context.go("/tnc");
+                      // Navigator.popAndPushNamed(context, PageRoutes.tncPage);
                     },
                   ),
                   _buildElegantMenuItem(
@@ -160,8 +166,9 @@ class AccountState extends State<Account> {
                     title: AppLocalizations.of(context)!.support ?? 'Support',
                     onTap: () {
                       _setSelectedIndex(5);
-                      Navigator.popAndPushNamed(context, PageRoutes.supportPage,
-                          arguments: number);
+                      context.go("/support", extra: number);
+                      // Navigator.popAndPushNamed(context, PageRoutes.supportPage,
+                      //     arguments: number);
                     },
                   ),
                   _buildElegantMenuItem(
@@ -171,7 +178,8 @@ class AccountState extends State<Account> {
                     title: AppLocalizations.of(context)!.settings ?? 'Settings',
                     onTap: () {
                       _setSelectedIndex(6);
-                      Navigator.popAndPushNamed(context, PageRoutes.setting);
+                      context.go("/settings");
+                      // Navigator.popAndPushNamed(context, PageRoutes.setting);
                     },
                   ),
 
@@ -495,10 +503,13 @@ class UserProfileHeaderState extends State<UserProfileHeader> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: IconButton(
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            PageRoutes.editProfile,
-                          ),
+                          onPressed: () {
+                            context.push("/profile");
+                          },
+                          // onPressed: () => Navigator.pushNamed(
+                          //   context,
+                          //   PageRoutes.editProfile,
+                          // ),
                           icon: const Icon(
                             Icons.edit_outlined,
                             color: Colors.white,
@@ -835,8 +846,11 @@ class AccountPageBodyState extends State<AccountPageBody> {
       floatingActionButton: isoffline
           ? null
           : FloatingActionButton.extended(
-              onPressed: () =>
-                  Navigator.pushNamed(context, PageRoutes.newRidePage),
+        onPressed: () {
+          context.push("/ride/new");
+        },
+              // onPressed: () =>
+              //     Navigator.pushNamed(context, PageRoutes.newRidePage),
               backgroundColor: kMainColor,
               foregroundColor: Colors.white,
               elevation: 2,
@@ -1017,7 +1031,8 @@ class AccountPageBodyState extends State<AccountPageBody> {
             child: Center(
               child: TextButton.icon(
                 onPressed: () {
-                  Navigator.pushNamed(context, PageRoutes.insightPage);
+                  context.push("/insights");
+                  // Navigator.pushNamed(context, PageRoutes.insightPage);
                 },
                 icon: Icon(
                   Icons.analytics_outlined,

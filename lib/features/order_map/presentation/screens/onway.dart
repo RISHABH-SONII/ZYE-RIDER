@@ -461,6 +461,7 @@
 import 'dart:async';
 
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/themes/colors.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:zye_rides/features/order_map/presentation/bloc/order_map_bloc.dart';
@@ -801,7 +802,8 @@ class OnWayBodyState extends State<OnWayBody> {
                         title: AppLocalizations.of(context)!.store!,
                         subtitle: 'Kanakapura Main Rd, VISL Layout',
                         onMessageTap: () {
-                          Navigator.pushNamed(context, PageRoutes.chatPage);
+                          context.push("/chat");
+                          // Navigator.pushNamed(context, PageRoutes.chatPage);
                         },
                         onCallTap: () {
                           // Call action
@@ -821,7 +823,8 @@ class OnWayBodyState extends State<OnWayBody> {
                         title: 'M G Road metro',
                         subtitle: 'MG Road, Shivajinagar, Bengaluru',
                         onMessageTap: () {
-                          Navigator.pushNamed(context, PageRoutes.chatPage);
+                          context.push("/chat");
+                          // Navigator.pushNamed(context, PageRoutes.chatPage);
                         },
                         onCallTap: () {
                           // Call action
@@ -834,8 +837,11 @@ class OnWayBodyState extends State<OnWayBody> {
                         child: SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
-                            onPressed: () => Navigator.popAndPushNamed(
-                                context, PageRoutes.deliverySuccessful),
+                            onPressed: () {
+                              context.go("/ride/success");
+                            },
+                            // onPressed: () => Navigator.popAndPushNamed(
+                            //     context, PageRoutes.deliverySuccessful),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: kAccentColor,
                               foregroundColor: Colors.white,

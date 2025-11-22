@@ -572,6 +572,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:zye_rides/core/themes/colors.dart';
 
@@ -854,7 +855,7 @@ class AcceptedBodyState extends State<AcceptedBody>
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: () => context.pop(),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.grey[800],
                           side: BorderSide(color: Colors.grey[300]!),
@@ -875,9 +876,11 @@ class AcceptedBodyState extends State<AcceptedBody>
                         onPressed: () {
                           // Dummy OTP validation - this would be replaced with real validation
                           if (_otpController.text == '1234') {
-                            Navigator.pop(context);
-                            Navigator.popAndPushNamed(
-                                context, PageRoutes.onWayPage);
+                            context.pop();
+                            context.go("/ride/onway");
+                            // Navigator.pop(context);
+                            // Navigator.popAndPushNamed(
+                            //     context, PageRoutes.onWayPage);
                           } else {
                             _isOtpValid.value = false;
                           }
@@ -1212,8 +1215,9 @@ class AcceptedBodyState extends State<AcceptedBody>
                                         size: 20.0,
                                       ),
                                       onPressed: () {
-                                        Navigator.pushNamed(
-                                            context, PageRoutes.chatPage);
+                                        context.push("/chat");
+                                        // Navigator.pushNamed(
+                                        //     context, PageRoutes.chatPage);
                                       },
                                       padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(),

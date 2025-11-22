@@ -1,3 +1,429 @@
+import 'dart:async';
+import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:otp_autofill/otp_autofill.dart';
+import 'package:zye_rides/core/helpers/app_localization/locales.dart';
+import 'package:zye_rides/core/themes/colors.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:zye_rides/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:zye_rides/features/auth/presentation/bloc/auth_state.dart';
+
+class OtpScreen extends StatefulWidget {
+  final VoidCallback onVerificationDone;
+
+  const OtpScreen(this.onVerificationDone, {super.key});
+
+  @override
+  State<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends State<OtpScreen> {
+  final List<TextEditingController> _controllers =
+      List.generate(6, (index) => TextEditingController());
+
+  final List<FocusNode> _focusNodes = List.generate(6, (index) => FocusNode());
+  String? _errorText;
+
+  late OTPTextEditController _otpAutoFillController;
+  final int _otpLength = 6;
+  final RegExp _otpRegex = RegExp(r'\d{6}');
+
+  int _secondsLeft = 0;
+  Timer? _resendTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _startResendCooldown();
+    _startListeningForOtp();
+  }
+
+  void _startResendCooldown([int seconds = 30]) {
+    _resendTimer?.cancel();
+    setState(() => _secondsLeft = seconds);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (_secondsLeft <= 1) {
+        t.cancel();
+        setState(() => _secondsLeft = 0);
+      } else {
+        setState(() => _secondsLeft -= 1);
+      }
+    });
+  }
+
+  Future<void> _startListeningForOtp() async {
+    _otpAutoFillController = OTPTextEditController(
+      codeLength: _otpLength,
+      otpInteractor: OTPInteractor(), // uses User Consent API
+      onCodeReceive: (String code) {
+        print('📩 Received OTP: $code');
+        _autoFillOtp(code);
+      },
+    )..startListenUserConsent((code) {
+        print('📲 Full message: $code');
+        return _otpRegex.stringMatch(code ?? '') ?? '';
+      });
+  }
+
+  void _autoFillOtp(String code) {
+    for (int i = 0; i < code.length && i < _controllers.length; i++) {
+      _controllers[i].text = code[i];
+    }
+    if (code.length == _controllers.length) {
+      _focusNodes.last.requestFocus();
+    } else if (code.isNotEmpty) {
+      // Otherwise move focus to next empty field
+      final nextIndex = code.length < _focusNodes.length
+          ? code.length
+          : _focusNodes.length - 1;
+      _focusNodes[nextIndex].requestFocus();
+    }
+  }
+
+  @override
+  void dispose() {
+    _resendTimer?.cancel();
+    _otpAutoFillController.stopListen();
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onOtpChanged(int index, String value) {
+    setState(() {
+      _errorText = null;
+    });
+    if (value.length == 1 && index < 5) {
+      _focusNodes[index + 1].requestFocus();
+    }
+  }
+
+  String get _otp => _controllers.map((c) => c.text).join();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: false,
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black87),
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          AppLocalizations.of(context)?.verification ?? 'Verification',
+          style: const TextStyle(
+            color: Colors.black87,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      body: BlocConsumer<AuthBloc, AuthState>(
+        listener: (context, state) {},
+        builder: (context, state) {
+          return Stack(
+            children: [
+              FadedSlideAnimation(
+                beginOffset: const Offset(0, 0.3),
+                endOffset: const Offset(0, 0),
+                slideCurve: Curves.easeOutQuint,
+                // child: OtpVerify(widget.onVerificationDone),
+                child: GestureDetector(
+                  // Tapping outside input fields hides keyboard
+                  onTap: () => FocusScope.of(context).unfocus(),
+                  child: CustomScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    slivers: [
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 20),
+
+                              // Verification Icon
+                              Center(
+                                child: Container(
+                                  width: 100,
+                                  height: 100,
+                                  decoration: BoxDecoration(
+                                    color: kMainColor.withOpacity(0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.verified_user_rounded,
+                                    size: 50,
+                                    color: kMainColor,
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(height: 32),
+
+                              // Headings
+                              Text(
+                                AppLocalizations.of(context)
+                                        ?.enterVerification ??
+                                    'Verification Code',
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              Text(
+                                "We've sent a verification code to your phone number",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+
+                              const SizedBox(height: 40),
+
+                              // OTP Input Row
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: List.generate(
+                                  6,
+                                  (index) => _buildOtpField(index),
+                                ),
+                              ),
+
+                              const SizedBox(height: 32),
+
+                              // Resend code row
+                              Center(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      _secondsLeft > 0
+                                          ? "$_secondsLeft seconds"
+                                          : "Didn't receive the code?",
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.grey[600],
+                                      ),
+                                    ),
+                                    if (_secondsLeft <= 0) ...[
+                                      const SizedBox(width: 4),
+                                      TextButton(
+                                        onPressed: (_secondsLeft > 0)
+                                            ? null
+                                            : () async {
+                                                for (final c in _controllers) {
+                                                  c.clear();
+                                                }
+                                                for (final f in _focusNodes) {
+                                                  f.unfocus();
+                                                }
+                                                _focusNodes.first
+                                                    .requestFocus();
+
+                                                setState(() {
+                                                  // Move cursor back to first box
+                                                  _errorText = null;
+                                                });
+
+                                                try {
+                                                  await _otpAutoFillController
+                                                      .stopListen();
+                                                  await _startListeningForOtp();
+                                                } catch (e) {
+                                                  print(
+                                                      "⚠️ Error restarting OTP listener: $e");
+                                                }
+                                                // TODO handle resend logic
+                                              },
+                                        style: TextButton.styleFrom(
+                                          padding: EdgeInsets.zero,
+                                          minimumSize: Size.zero,
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        child: Text(
+                                          'Resend',
+                                          style: TextStyle(
+                                            color: kMainColor,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+
+                              const Spacer(),
+
+                              // Verify button
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 24),
+                                child: ElevatedButton(
+                                  onPressed: () {},
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: kMainColor,
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size.fromHeight(56),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    elevation: 0,
+                                    disabledBackgroundColor:
+                                        kMainColor.withOpacity(0.6),
+                                    disabledForegroundColor: Colors.white,
+                                  ),
+                                  child: Text(
+                                          AppLocalizations.of(context)
+                                                  ?.continueText ??
+                                              'Verify',
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildOtpField(int index) {
+    return Container(
+      width: 46,
+      height: 56,
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.05),
+            offset: const Offset(0, 2),
+            blurRadius: 4,
+            spreadRadius: 0,
+          ),
+        ],
+        border: Border.all(
+          color: _focusNodes[index].hasFocus ? kMainColor : Colors.grey[300]!,
+          width: 1.5,
+        ),
+      ),
+      child: RawKeyboardListener(
+        focusNode: FocusNode(),
+        onKey: (RawKeyEvent event) {
+          if (event is RawKeyDownEvent) {
+            if (event.logicalKey ==
+                LogicalKeyboardKey.backspace) {
+              if (_controllers[index].text.isEmpty &&
+                  index > 0) {
+                // If current field is empty and backspace is pressed,
+                // move to previous field and clear it
+                _focusNodes[index - 1].requestFocus();
+                _controllers[index - 1].clear();
+              }
+            }
+          }
+        },
+        child: TextField(
+          controller: _controllers[index],
+          focusNode: _focusNodes[index],
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+          maxLength: 1,
+          showCursor: false,
+          decoration: const InputDecoration(
+            counterText: '',
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.symmetric(vertical: 16),
+          ),
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(1),
+          ],
+          onChanged: (value) => _onOtpChanged(index, value),
+          onTap: () {
+            _controllers[index].selection =
+                TextSelection.fromPosition(
+                  TextPosition(
+                      offset: _controllers[index]
+                          .text
+                          .length),
+                );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorMessage() {
+    if (_errorText == null) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFEBEE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFFE57373),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.error_outline,
+            color: Color(0xFFD32F2F),
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _errorText!,
+              style: const TextStyle(
+                color: Color(0xFFD32F2F),
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              )
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // import 'dart:async';
 
 // import 'package:animation_wrappers/animation_wrappers.dart';
@@ -174,362 +600,3 @@
 //     );
 //   }
 // }
-import 'dart:async';
-
-import 'package:animation_wrappers/animation_wrappers.dart';
-import 'package:zye_rides/core/helpers/app_localization/locales.dart';
-import 'package:zye_rides/core/themes/colors.dart';
-import 'package:zye_rides/features/auth/presentation/service/login_navigator.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
-class OtpScreen extends StatefulWidget {
-  final VoidCallback onVerificationDone;
-
-  const OtpScreen(this.onVerificationDone, {super.key});
-
-  @override
-  State<OtpScreen> createState() => _OtpScreenState();
-}
-
-class _OtpScreenState extends State<OtpScreen> {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black87),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          AppLocalizations.of(context)?.verification ?? 'Verification',
-          style: const TextStyle(
-            color: Colors.black87,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-      body: FadedSlideAnimation(
-        beginOffset: const Offset(0, 0.3),
-        endOffset: const Offset(0, 0),
-        slideCurve: Curves.easeOutQuint,
-        child: OtpVerify(widget.onVerificationDone),
-      ),
-    );
-  }
-}
-
-class OtpVerify extends StatefulWidget {
-  final VoidCallback onVerificationDone;
-
-  const OtpVerify(this.onVerificationDone, {super.key});
-
-  @override
-  OtpVerifyState createState() => OtpVerifyState();
-}
-
-class OtpVerifyState extends State<OtpVerify> {
-  final List<TextEditingController> _controllers =
-      List.generate(6, (index) => TextEditingController());
-
-  final List<FocusNode> _focusNodes = List.generate(6, (index) => FocusNode());
-
-  int _counter = 30;
-  late Timer _timer;
-  bool _isVerifying = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _startTimer();
-    // Auto focus on first field
-    Future.delayed(const Duration(milliseconds: 200), () {
-      if (_focusNodes.isNotEmpty) {
-        _focusNodes[0].requestFocus();
-      }
-    });
-  }
-
-  void _startTimer() {
-    _counter = 30;
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      setState(() {
-        _counter > 0 ? _counter-- : _timer.cancel();
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    for (var controller in _controllers) {
-      controller.dispose();
-    }
-    for (var node in _focusNodes) {
-      node.dispose();
-    }
-    _timer.cancel();
-    super.dispose();
-  }
-
-  void _onOtpFieldChanged(String value, int index) {
-    if (value.isNotEmpty) {
-      // Move to next field
-      if (index < 5) {
-        _focusNodes[index + 1].requestFocus();
-      } else {
-        _focusNodes[index].unfocus();
-        // Last field completed - check if all fields are filled
-        if (_isOtpComplete()) {
-          FocusScope.of(context).unfocus(); // Hide keyboard
-        }
-      }
-    }
-  }
-
-  bool _isOtpComplete() {
-    for (var controller in _controllers) {
-      if (controller.text.isEmpty) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  String _getFullOtp() {
-    return _controllers.map((controller) => controller.text).join();
-  }
-
-  Future<void> _verifyOtp() async {
-    if (!_isOtpComplete()) return;
-
-    setState(() {
-      _isVerifying = true;
-    });
-
-    // Hide keyboard
-    FocusScope.of(context).unfocus();
-
-    // Simulate verification delay
-    await Future.delayed(const Duration(milliseconds: 1500));
-
-    setState(() {
-      _isVerifying = false;
-    });
-
-    widget.onVerificationDone();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      // Tapping outside input fields hides keyboard
-      onTap: () => FocusScope.of(context).unfocus(),
-      child: CustomScrollView(
-        physics: const ClampingScrollPhysics(),
-        slivers: [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20),
-
-                  // Verification Icon
-                  Center(
-                    child: Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        color: kMainColor.withOpacity(0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.verified_user_rounded,
-                        size: 50,
-                        color: kMainColor,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 32),
-
-                  // Headings
-                  Text(
-                    AppLocalizations.of(context)?.enterVerification ??
-                        'Verification Code',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Text(
-                    "We've sent a verification code to your phone number",
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  // OTP Input Row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(
-                      6,
-                      (index) => _buildOtpField(index),
-                    ),
-                  ),
-
-                  const SizedBox(height: 32),
-
-                  // Resend code row
-                  Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _counter > 0
-                              ? "$_counter seconds"
-                              : "Didn't receive the code?",
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                        if (_counter <= 0) ...[
-                          const SizedBox(width: 4),
-                          TextButton(
-                            onPressed: () {
-                              _startTimer();
-                              // Add resend code logic here
-                            },
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: Text(
-                              'Resend',
-                              style: TextStyle(
-                                color: kMainColor,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  // Verify button
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 24),
-                    child: ElevatedButton(
-                      onPressed:
-                          _isOtpComplete() && !_isVerifying ? _verifyOtp : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: kMainColor,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(56),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                        disabledBackgroundColor: kMainColor.withOpacity(0.6),
-                        disabledForegroundColor: Colors.white,
-                      ),
-                      child: _isVerifying
-                          ? const SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : Text(
-                              AppLocalizations.of(context)?.continueText ??
-                                  'Verify',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOtpField(int index) {
-    return Container(
-      width: 46,
-      height: 56,
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.05),
-            offset: const Offset(0, 2),
-            blurRadius: 4,
-            spreadRadius: 0,
-          ),
-        ],
-        border: Border.all(
-          color: _focusNodes[index].hasFocus ? kMainColor : Colors.grey[300]!,
-          width: 1.5,
-        ),
-      ),
-      child: TextField(
-        controller: _controllers[index],
-        focusNode: _focusNodes[index],
-        keyboardType: TextInputType.number,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-        maxLength: 1,
-        showCursor: false,
-        decoration: const InputDecoration(
-          counterText: '',
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(vertical: 16),
-        ),
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(1),
-        ],
-        onChanged: (value) => _onOtpFieldChanged(value, index),
-        onTap: () {
-          if (_controllers[index].text.isNotEmpty) {
-            _controllers[index].selection = TextSelection(
-              baseOffset: 0,
-              extentOffset: _controllers[index].text.length,
-            );
-          }
-        },
-      ),
-    );
-  }
-}

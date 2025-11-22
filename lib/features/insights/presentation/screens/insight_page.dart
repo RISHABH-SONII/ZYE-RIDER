@@ -199,6 +199,7 @@
 //   }
 // }
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/themes/colors.dart';
 import 'package:zye_rides/core/themes/style.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
@@ -320,7 +321,7 @@ class _InsightPageState extends State<InsightPage> {
                   const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () => context.pop(),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                   ),
@@ -348,7 +349,7 @@ class _InsightPageState extends State<InsightPage> {
                               color: Colors.grey[400]),
                       onTap: () {
                         setState(() => _selectedPeriod = option);
-                        Navigator.pop(context);
+                        context.pop();
                       },
                     ))
                 .toList(),
@@ -578,7 +579,10 @@ class InsightContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           InkWell(
-            onTap: () => Navigator.pushNamed(context, PageRoutes.walletPage),
+            // onTap: () => Navigator.pushNamed(context, PageRoutes.walletPage),
+            onTap: () {
+              context.push("/wallet");
+            },
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
