@@ -57,7 +57,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
             if (state.isNewUser) {
               context.push("/login/registration");
             } else {
-              context.push("/login/otp");
+              context.push("/login/otp", extra: state.phone);
             }
           }
         },

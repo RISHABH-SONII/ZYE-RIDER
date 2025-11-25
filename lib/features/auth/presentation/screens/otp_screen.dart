@@ -10,10 +10,13 @@ import 'package:flutter/services.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_state.dart';
 
+import '../bloc/auth_event.dart';
+
 class OtpScreen extends StatefulWidget {
   final VoidCallback onVerificationDone;
+  final String? phone;
 
-  const OtpScreen(this.onVerificationDone, {super.key});
+  const OtpScreen(this.onVerificationDone, {super.key, this.phone});
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
@@ -128,7 +131,20 @@ class _OtpScreenState extends State<OtpScreen> {
         ),
       ),
       body: BlocConsumer<AuthBloc, AuthState>(
-        listener: (context, state) {},
+        listener: (context, state) {
+          if (state is AuthLoading) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text("Verifying OTP...")));
+          }
+          if (state is AuthFailure) {
+            setState(() {
+              _errorText = state.message;
+            });
+          }
+          if (state is OtpVerifiedSuccess) {
+            context.go("/account");
+          }
+        },
         builder: (context, state) {
           return Stack(
             children: [
@@ -276,7 +292,22 @@ class _OtpScreenState extends State<OtpScreen> {
                               Container(
                                 margin: const EdgeInsets.only(bottom: 24),
                                 child: ElevatedButton(
-                                  onPressed: () {},
+                                  onPressed: () {
+                                    final otp = _otp;
+
+                                    if (otp.length < 6) {
+                                      setState(() {
+                                        _errorText = "Please enter a valid 6-digit code.";
+                                      });
+                                      return;
+                                    }
+                                    context.read<AuthBloc>().add(VerifyOtp(
+                                      phone: widget.phone ?? "",
+                                      otp: otp,
+                                      role: 'DRIVER',
+                                    ));
+
+                                  },
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: kMainColor,
                                     foregroundColor: Colors.white,

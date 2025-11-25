@@ -1,10 +1,10 @@
 // api/api_endpoints.dart
 class ApiEndpoints {
-  static const String baseUrl = "https://conv.zye.one/zye";
+  static const String baseUrl = "https://conv.zye.one";
 
   // Authentication
-  static const String login = "$baseUrl/auth/v1/login";
-  static const String validateOtp = "$baseUrl/auth/v1/driver/login/otp";
+  static const String login = "$baseUrl/zyepartner/user/v1/partner/login";
+  static const String validateOtp = "$baseUrl/zyepartner/user/v1/verify-otp";
   // static const String validateOtp = "$baseUrl/auth/v1/user/login/otp";
 
 

@@ -7,6 +7,8 @@ class SharedPrefHelper {
   static const String keyUserVehicleType = 'user_vehicle_type';
   static const String keyRegistrationDate = 'registration_date';
   static const String keySelectedMenuIndex = 'selected_menu_index';
+  static const String keyAuthToken = 'token';
+
 
   static Future<bool> saveSelectedMenuIndex(int index) async {
     try {
@@ -105,6 +107,27 @@ class SharedPrefHelper {
     } catch (e) {
       print('Error updating user profile field: $e');
       return false;
+    }
+  }
+
+  static Future<bool> saveAuthToken(String value) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(keyAuthToken, value);
+      return true;
+    } catch (e) {
+      print('Error saving Auth Token : $e');
+      return false;
+    }
+  }
+
+  static Future<String> getAuthToken() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      return prefs.getString(keyAuthToken) ?? "";
+    } catch (e) {
+      print('Error getting selected menu index: $e');
+      return "";
     }
   }
 }

@@ -19,4 +19,21 @@ class SendLoginOtp extends AuthEvent {
   List<Object?> get props => [phone, countryCode];
 }
 
+class VerifyOtp extends AuthEvent {
+  final String phone;
+  final String otp;
+  final String role;
+
+
+  const VerifyOtp({
+    required this.phone,
+    required this.otp,
+    required this.role,
+
+  });
+
+  @override
+  List<Object?> get props => [phone, otp, role];
+}
+
 class AuthReset extends AuthEvent {}

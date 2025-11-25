@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:zye_rides/features/auth/presentation/screens/splash.dart';
 
 // -------------------------
 // APP SCREENS
@@ -37,7 +38,7 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final GoRouter appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
-  initialLocation: "/login",
+  initialLocation: "/splash",
 
   routes: [
 
@@ -59,9 +60,13 @@ final GoRouter appRouter = GoRouter(
         ),
         GoRoute(
           path: "otp",
-          builder: (context, state) => OtpScreen(() {
-            context.go("/account");
-          }),
+          builder: (context, state) {
+            final phone = state.extra as String?;
+            return OtpScreen(
+                  () => context.go("/account"),
+              phone: phone,
+            );
+          },
         ),
       ],
     ),
@@ -69,6 +74,10 @@ final GoRouter appRouter = GoRouter(
     // ---------------------------------------------------
     // MAIN PAGES
     // ---------------------------------------------------
+    GoRoute(
+      path: "/splash",
+      builder: (_, __) => const SplashScreen(),
+    ),
     GoRoute(
       path: "/settings",
       builder: (_, __) => const Settings(),
