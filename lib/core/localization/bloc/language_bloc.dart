@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'language_event.dart';
 import 'language_state.dart';
-import '../../core/config/app_config.dart';
+import 'package:zye_rides/core/config/app_config.dart';
 
 class LanguageBloc extends Bloc<LanguageEvent, LanguageState> {
   LanguageBloc() : super(const LanguageState(locale: Locale('en'))) {

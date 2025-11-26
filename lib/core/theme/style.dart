@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:zye_rides/core/themes/colors.dart';
+import 'package:zye_rides/core/theme/colors.dart';
 
 // Gradient styles for the new color scheme
 final LinearGradient kMainGradient = LinearGradient(

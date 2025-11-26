@@ -7,6 +7,9 @@ class ApiEndpoints {
   static const String validateOtp = "$baseUrl/zyepartner/user/v1/verify-otp";
   // static const String validateOtp = "$baseUrl/auth/v1/user/login/otp";
 
+  // Profile
+  static const String updateProfile = "$baseUrl/zyepartner/user/v1/update";
+
 
 
   // // User Profile

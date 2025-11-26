@@ -2,7 +2,7 @@ import 'package:zye_rides/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:zye_rides/core/themes/style.dart';
+import 'package:zye_rides/core/theme/style.dart';
 
 class ThemeCubit extends Cubit<ThemeData> {
   bool _isDark = false;

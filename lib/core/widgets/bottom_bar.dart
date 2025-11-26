@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:zye_rides/core/themes/colors.dart';
-import 'package:zye_rides/core/themes/style.dart';
+import 'package:zye_rides/core/theme/colors.dart';
+import 'package:zye_rides/core/theme/style.dart';
 
 class BottomBar extends StatelessWidget {
   final Function onTap;

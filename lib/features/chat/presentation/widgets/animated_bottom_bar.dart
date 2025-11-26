@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:zye_rides/core/themes/colors.dart';
+import 'package:zye_rides/core/theme/colors.dart';
 
 class AnimatedBottomBar extends StatefulWidget {
   final List<BarItem>? barItems;

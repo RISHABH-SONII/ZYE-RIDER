@@ -617,7 +617,7 @@
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
-import 'package:zye_rides/core/helpers/app_localization/locales.dart';
+import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'package:zye_rides/features/auth/presentation/service/login_navigator.dart';
 import 'package:flutter/material.dart';

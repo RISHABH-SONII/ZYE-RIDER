@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:animation_wrappers/animation_wrappers.dart';
-import 'package:zye_rides/core/themes/colors.dart';
+import 'package:zye_rides/core/theme/colors.dart';
 
 // Status enum for order states
 enum OrderStatus {

@@ -1,8 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../core/themes/style.dart';
-import '../../core/constants/app_strings.dart';
+import 'package:zye_rides/core/constants/app_strings.dart';
+import 'package:zye_rides/core/theme/style.dart';
 import 'theme_event.dart';
 import 'theme_state.dart';
 

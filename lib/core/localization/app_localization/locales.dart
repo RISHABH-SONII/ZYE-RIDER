@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
-import 'package:zye_rides/core/helpers/app_localization/languages.dart';
+import 'package:zye_rides/core/localization/app_localization/languages.dart';
 
 class AppLocalizations {
   final Locale locale;

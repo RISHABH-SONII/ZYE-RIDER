@@ -389,10 +389,11 @@
 //   }
 // }
 import 'dart:async';
+import 'dart:io';
 
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
-import 'package:zye_rides/core/themes/colors.dart';
+import 'package:zye_rides/core/theme/colors.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:zye_rides/features/order_map/presentation/bloc/order_map_bloc.dart';
 import 'package:zye_rides/features/order_map/presentation/bloc/order_map_state.dart';
@@ -401,9 +402,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:zye_rides/core/helpers/app_localization/locales.dart';
+import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:zye_rides/Utils/map_utils.dart';
+import 'package:zye_rides/core/utils/map_utils.dart';
 
 class NewRidePage extends StatelessWidget {
   const NewRidePage({super.key});
@@ -433,6 +434,8 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
     zoom: 14.4746,
   );
   LatLng? _currentLocation;
+  Marker? _driverMarker;
+  StreamSubscription<Position>? _positionSubscription;
   int _selectedRideIndex = 0;
   final PageController _pageController = PageController();
 
@@ -502,7 +505,7 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
       mapStyle = string;
     });
     super.initState();
-    _getCurrentLocation();
+    _initializeLocationTracking();
     MapUtils.getMarkerPic();
 
     // Add listener to page controller to update markers when page changes
@@ -520,7 +523,17 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
   @override
   void dispose() {
     _pageController.dispose();
+    _positionSubscription?.cancel();
     super.dispose();
+  }
+
+  Future<void> _initializeLocationTracking() async {
+    try {
+      await _getCurrentLocation();
+      _startLocationStream();
+    } catch (e) {
+      print('Location init error: $e');
+    }
   }
 
   Future<void> _getCurrentLocation() async {
@@ -545,45 +558,97 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
           'Location permissions are permanently denied, we cannot request permissions.');
     }
 
-    Position position = await Geolocator.getCurrentPosition();
+    Position position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high);
+
+    final currentLatLng = LatLng(position.latitude, position.longitude);
 
     setState(() {
-      _currentLocation = LatLng(position.latitude, position.longitude);
+      _currentLocation = currentLatLng;
       _initialCameraPosition = CameraPosition(
-        target: _currentLocation!,
-        zoom: 14.4746,
+        target: currentLatLng,
+        zoom: 15,
       );
+      _driverMarker = _buildDriverMarker(currentLatLng);
+    });
+
+    _refreshMarkers();
+  }
+
+  void _startLocationStream() {
+    const locationSettings = LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: 25,
+    );
+
+    _positionSubscription =
+        Geolocator.getPositionStream(locationSettings: locationSettings)
+            .listen((Position position) {
+      final updatedLatLng = LatLng(position.latitude, position.longitude);
+      setState(() {
+        _currentLocation = updatedLatLng;
+        _driverMarker = _buildDriverMarker(updatedLatLng);
+      });
+      _refreshMarkers();
     });
   }
 
+  Marker _buildDriverMarker(LatLng position) {
+    return Marker(
+      markerId: const MarkerId('driver'),
+      position: position,
+      icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+      infoWindow: const InfoWindow(title: 'You are here'),
+    );
+  }
+
+  Future<void> _animateToCurrentLocation() async {
+    if (_currentLocation == null || !_mapController.isCompleted) return;
+    final controller = await _mapController.future;
+    controller.animateCamera(
+      CameraUpdate.newCameraPosition(
+        CameraPosition(target: _currentLocation!, zoom: 16),
+      ),
+    );
+  }
+
   void _updateMapMarkers() {
+    _refreshMarkers();
+  }
+
+  void _refreshMarkers() {
     // This would normally use real coordinates from your data
     // For this example, we'll use slightly modified coordinates for visual effect
     final double latOffset = 0.002 * _selectedRideIndex;
     final double lngOffset = 0.003 * _selectedRideIndex;
 
+    final updatedMarkers = <Marker>{
+      Marker(
+        markerId: const MarkerId('pickup'),
+        position: LatLng(
+          37.42796133580664 + latOffset,
+          -122.085749655962 + lngOffset,
+        ),
+        icon: markerss.first,
+      ),
+      Marker(
+        markerId: const MarkerId('delivery'),
+        position: LatLng(
+          37.42496133180663 + latOffset,
+          -122.081743655960 + lngOffset,
+        ),
+        icon: markerss[1],
+      ),
+    };
+
+    if (_driverMarker != null) {
+      updatedMarkers.add(_driverMarker!);
+    }
+
     setState(() {
-      _markers.clear();
-      _markers.add(
-        Marker(
-          markerId: const MarkerId('pickup'),
-          position: LatLng(
-            37.42796133580664 + latOffset,
-            -122.085749655962 + lngOffset,
-          ),
-          icon: markerss.first,
-        ),
-      );
-      _markers.add(
-        Marker(
-          markerId: const MarkerId('delivery'),
-          position: LatLng(
-            37.42496133180663 + latOffset,
-            -122.081743655960 + lngOffset,
-          ),
-          icon: markerss[1],
-        ),
-      );
+      _markers
+        ..clear()
+        ..addAll(updatedMarkers);
     });
 
     // Move camera to show both markers
@@ -679,9 +744,86 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
                     _mapController.complete(controller);
                     mapStyleController = controller;
                     _updateMapMarkers();
+                    _animateToCurrentLocation();
                   },
                 );
               },
+            ),
+
+            // Current location info card
+            Positioned(
+              top: 16,
+              left: 16,
+              right: 16,
+              child: SafeArea(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.95),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: kMainColor.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.navigation_rounded,
+                          color: kMainColor,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Current Location',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey[800],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _currentLocation == null
+                                  ? 'Fetching GPS fix...'
+                                  : 'Lat: ${_currentLocation!.latitude.toStringAsFixed(5)}, '
+                                      'Lng: ${_currentLocation!.longitude.toStringAsFixed(5)}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey[600],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed:
+                            _currentLocation == null ? null : _animateToCurrentLocation,
+                        icon: Icon(
+                          Icons.my_location,
+                          color: _currentLocation == null
+                              ? Colors.grey
+                              : kMainColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
 
             // My Location Button
@@ -693,18 +835,7 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
                 backgroundColor: kVeryLightPurple.withOpacity(0.9),
                 elevation: 2,
                 onPressed: () async {
-                  if (_currentLocation != null) {
-                    final GoogleMapController controller =
-                        await _mapController.future;
-                    controller.animateCamera(
-                      CameraUpdate.newCameraPosition(
-                        CameraPosition(
-                          target: _currentLocation!,
-                          zoom: 15,
-                        ),
-                      ),
-                    );
-                  }
+                  await _animateToCurrentLocation();
                 },
                 child: Icon(
                   Icons.my_location_rounded,

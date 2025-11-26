@@ -1,7 +1,7 @@
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:flutter/material.dart';
-import 'package:zye_rides/core/helpers/app_localization/locales.dart';
+import 'package:zye_rides/core/localization/app_localization/locales.dart';
 
 class TncPage extends StatelessWidget {
   const TncPage({super.key});

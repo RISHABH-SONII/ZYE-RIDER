@@ -1185,18 +1185,26 @@
 //    );
 //  }
 // }
+import 'dart:io';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
-import 'dart:math';
-
-import 'package:zye_rides/core/helpers/app_localization/locales.dart';
+import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
-import 'package:zye_rides/core/themes/colors.dart';
+import 'package:zye_rides/core/theme/colors.dart';
+import '../bloc/profile_bloc.dart';
+import '../bloc/profile_event.dart';
+import '../bloc/profile_state.dart';
+import '../../domain/entities/profile_update_request.dart';
+import '../../data/datasources/profile_remote_datasource.dart';
+import '../../data/repositories/profile_repository_impl.dart';
+import '../../domain/usecases/update_profile_usecase.dart';
 
 class DriverProfilePage extends StatelessWidget {
   final String? phoneNumber;
@@ -1205,45 +1213,54 @@ class DriverProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.grey[50]!,
-              Colors.white,
-            ],
+    // Initialize dependencies
+    final remoteDataSource = ProfileRemoteDataSourceImpl();
+    final repository = ProfileRepositoryImpl(remoteDataSource);
+    final updateProfileUseCase = UpdateProfileUseCase(repository);
+    final profileBloc = ProfileBloc(updateProfileUseCase);
+
+    return BlocProvider.value(
+      value: profileBloc,
+      child: Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.grey[50]!,
+                Colors.white,
+              ],
+            ),
           ),
-        ),
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            elevation: 0,
-            backgroundColor: Colors.white,
-            leading: IconButton(
-              icon: Icon(
-                Icons.arrow_back_ios,
-                color: Theme.of(context).primaryColor,
-                size: 20,
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              elevation: 0,
+              backgroundColor: Colors.white,
+              leading: IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios,
+                  color: Theme.of(context).primaryColor,
+                  size: 20,
+                ),
+                onPressed: () => context.pop(),
               ),
-              onPressed: () => context.pop(),
+              title: Text(
+                AppLocalizations.of(context)?.editProfile ?? 'Edit Profile',
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).primaryColor,
+                    ),
+              ),
             ),
-            title: Text(
-              AppLocalizations.of(context)?.editProfile ?? 'Edit Profile',
-              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).primaryColor,
-                  ),
+            body: FadedSlideAnimation(
+              beginOffset: const Offset(0, 0.3),
+              endOffset: const Offset(0, 0),
+              slideCurve: Curves.easeOutQuad,
+              child: const ProfileFormView(),
             ),
-          ),
-          body: FadedSlideAnimation(
-            beginOffset: const Offset(0, 0.3),
-            endOffset: const Offset(0, 0),
-            slideCurve: Curves.easeOutQuad,
-            child: const ProfileFormView(),
           ),
         ),
       ),
@@ -1262,7 +1279,7 @@ class ProfileFormViewState extends State<ProfileFormView> {
   // Form controllers
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController(text: '9993647855');
 
   // Selection values
   String? _selectedCategory;
@@ -1353,8 +1370,17 @@ class ProfileFormViewState extends State<ProfileFormView> {
   bool _isVehicleDropdownOpen = false;
   bool _isGenderDropdownOpen = false;
 
-  // File tracking
+  // File tracking - store both file names and File objects
   final Map<String, String?> _fileNames = {
+    'photo': null,
+    'govtID': null,
+    'licence': null,
+    'insurance': null,
+    'carPhoto': null,
+    'rc': null,
+  };
+  
+  final Map<String, File?> _files = {
     'photo': null,
     'govtID': null,
     'licence': null,
@@ -1411,10 +1437,12 @@ class ProfileFormViewState extends State<ProfileFormView> {
       allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
     );
 
-    if (result != null) {
+    if (result != null && result.files.single.path != null) {
       PlatformFile file = result.files.first;
+      final filePath = file.path!;
       setState(() {
         _fileNames[type] = file.name;
+        _files[type] = File(filePath);
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1435,6 +1463,7 @@ class ProfileFormViewState extends State<ProfileFormView> {
     if (image != null) {
       setState(() {
         _fileNames['photo'] = image.name;
+        _files['photo'] = File(image.path);
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1449,10 +1478,13 @@ class ProfileFormViewState extends State<ProfileFormView> {
     }
   }
 
-  // Save updated profile to SharedPreferences
+  // Update profile using bloc and API
   Future<void> _updateProfile() async {
     // Validate form fields
-    if (_nameController.text.isEmpty || _emailController.text.isEmpty) {
+    if (_nameController.text.isEmpty || 
+        _emailController.text.isEmpty ||
+        _selectedCategory == null ||
+        _selectedGender == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Please fill all required fields'),
@@ -1466,55 +1498,49 @@ class ProfileFormViewState extends State<ProfileFormView> {
       return;
     }
 
-    // Save updated profile data
-    try {
-      bool success = await SharedPrefHelper.saveUserProfile(
-        name: _nameController.text.trim(),
-        phone: _phoneController.text.trim(),
-        email: _emailController.text.trim(),
-        vehicleType: _selectedCategory ?? '',
-      );
-
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Profile updated successfully'),
-            backgroundColor: Theme.of(context).primaryColor,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        );
-
-        // Navigate to account page
-        // Navigator.popAndPushNamed(context, PageRoutes.accountPage);
-        context.go("/account");
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Failed to update profile'),
-            backgroundColor: Colors.red[700],
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      print('Error updating profile: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.red[700],
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      );
+    // Map gender to API format
+    String genderApi = 'MALE';
+    if (_selectedGender == 'Female') {
+      genderApi = 'FEMALE';
+    } else if (_selectedGender == 'Other') {
+      genderApi = 'OTHER';
     }
+
+    // Map vehicle type to API format (CAR, AUTO, etc.)
+    String vehicleTypeApi = 'CAR';
+    if (_selectedCategory == 'Auto') {
+      vehicleTypeApi = 'AUTO';
+    }
+
+    // Create vehicle info
+    final vehicles = [
+      VehicleInfo(
+        vehicleType: vehicleTypeApi,
+        registrationNumber: '', // Add registration number field if needed
+      ),
+    ];
+
+    // Create profile update request
+    final request = ProfileUpdateRequest(
+      name: _nameController.text.trim(),
+      email: _emailController.text.trim(),
+      phoneNumber: _phoneController.text.trim() ,
+      gender: genderApi,
+      primaryVehicleType: vehicleTypeApi,
+      vehicles: vehicles,
+      roles: ['DRIVER'],
+      tcAccepted: 'true',
+      // File uploads
+      photo: _files['photo'],
+      govtId: _files['govtID'],
+      drivingLicense: _files['licence'],
+      insurance: _files['insurance'],
+      carPhotoWithNumberPlate: _files['carPhoto'],
+      regCertificate: _files['rc'],
+    );
+
+    // Dispatch update event
+    context.read<ProfileBloc>().add(UpdateProfileEvent(request));
   }
 
   // Helper method to build neumorphic input fields
@@ -2106,15 +2132,58 @@ class ProfileFormViewState extends State<ProfileFormView> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return Center(
-        child: CircularProgressIndicator(
-          color: Theme.of(context).primaryColor,
-        ),
-      );
-    }
+    return BlocListener<ProfileBloc, ProfileState>(
+      listener: (context, state) {
+        if (state is ProfileUpdateSuccess) {
+          // Save to local storage as well
+          SharedPrefHelper.saveUserProfile(
+            name: _nameController.text.trim(),
+            phone: _phoneController.text.trim(),
+            email: _emailController.text.trim(),
+            vehicleType: _selectedCategory ?? '',
+          );
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Theme.of(context).primaryColor,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          );
+          
+          // Navigate back after a short delay
+          Future.delayed(const Duration(seconds: 1), () {
+            context.go("/account");
+          });
+        } else if (state is ProfileUpdateFailure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.red[700],
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          );
+        }
+      },
+      child: BlocBuilder<ProfileBloc, ProfileState>(
+        builder: (context, state) {
+          if (_isLoading) {
+            return Center(
+              child: CircularProgressIndicator(
+                color: Theme.of(context).primaryColor,
+              ),
+            );
+          }
 
-    return GestureDetector(
+          final isLoading = state is ProfileLoading;
+
+          return GestureDetector(
       onTap: () {
         setState(() {
           _isVehicleDropdownOpen = false;
@@ -2445,7 +2514,7 @@ class ProfileFormViewState extends State<ProfileFormView> {
                 ],
               ),
               child: ElevatedButton(
-                onPressed: _updateProfile,
+                onPressed: isLoading ? null : _updateProfile,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).primaryColor,
                   foregroundColor: Colors.white,
@@ -2454,20 +2523,33 @@ class ProfileFormViewState extends State<ProfileFormView> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
+                  disabledBackgroundColor: Colors.grey[400],
                 ),
-                child: Text(
-                  AppLocalizations.of(context)?.updateInfo?.toUpperCase() ??
-                      'UPDATE PROFILE',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                  ),
-                ),
+                child: isLoading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      )
+                    : Text(
+                        AppLocalizations.of(context)?.updateInfo?.toUpperCase() ??
+                            'UPDATE PROFILE',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
               ),
             ),
           ),
         ],
+      ),
+          );
+        },
       ),
     );
   }

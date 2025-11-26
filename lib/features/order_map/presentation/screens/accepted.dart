@@ -574,15 +574,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:zye_rides/core/themes/colors.dart';
+import 'package:zye_rides/core/theme/colors.dart';
 
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:zye_rides/features/order_map/presentation/bloc/order_map_bloc.dart';
 import 'package:zye_rides/features/order_map/presentation/bloc/order_map_state.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
-import 'package:zye_rides/core/helpers/app_localization/locales.dart';
+import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/features/order_map/presentation/screens/slide_up_panel.dart';
-import 'package:zye_rides/Utils/map_utils.dart';
+import 'package:zye_rides/core/utils/map_utils.dart';
 
 class AcceptedPage extends StatelessWidget {
   const AcceptedPage({super.key});

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
-import 'package:zye_rides/core/themes/colors.dart';
+import 'package:zye_rides/core/theme/colors.dart';
 
 class CustomSearchBar extends StatelessWidget {
   final String? hint;

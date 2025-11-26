@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
-import 'package:zye_rides/core/helpers/app_localization/locales.dart';
-import 'package:zye_rides/core/themes/colors.dart';
+import 'package:zye_rides/core/localization/app_localization/locales.dart';
+import 'package:zye_rides/core/theme/colors.dart';
 
 class AboutUsPage extends StatelessWidget {
   const AboutUsPage({super.key});
