@@ -145,7 +145,9 @@ class _OtpScreenState extends State<OtpScreen> {
               context.push("/login/registration",
                   extra: {"mobile": widget.phone ?? ""});
             } else {
-              context.go("/account"); // TODO just uncomment this and remove upper route
+              context.go("/account",extra: {
+                "mobile": widget.phone ?? ""
+              });
             }
           }
         },

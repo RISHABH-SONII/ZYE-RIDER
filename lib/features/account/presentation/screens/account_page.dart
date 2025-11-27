@@ -22,7 +22,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:zye_rides/core/services/driver_service.dart';
 
 class Account extends StatefulWidget {
-  const Account({super.key});
+  final String? phone;
+  const Account({super.key, this.phone});
 
   @override
   AccountState createState() => AccountState();
@@ -64,7 +65,7 @@ class AccountState extends State<Account> {
         ),
         child: Column(
           children: <Widget>[
-            const UserProfileHeader(),
+            UserProfileHeader(phone: widget.phone),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.zero,
@@ -406,7 +407,8 @@ class AccountState extends State<Account> {
 }
 
 class UserProfileHeader extends StatefulWidget {
-  const UserProfileHeader({super.key});
+  final String? phone;
+  const UserProfileHeader({super.key, this.phone});
 
   @override
   UserProfileHeaderState createState() => UserProfileHeaderState();
@@ -427,7 +429,7 @@ class UserProfileHeaderState extends State<UserProfileHeader> {
       final token = await SharedPrefHelper.getAuthToken();
 
       final response = await http.get(
-        Uri.parse(ApiEndpoints.fetchProfile("9685791791")),
+        Uri.parse(ApiEndpoints.fetchProfile(widget.phone.toString())),
         headers: {
           "Authorization": "Bearer $token",
           "accept": "application/json",
@@ -693,19 +695,21 @@ Widget _buildProfileInfoItem(
 }
 
 class AccountPageState extends StatelessWidget {
-  const AccountPageState({super.key});
+  final String? phone;
+  const AccountPageState({super.key, this.phone});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<OrderMapBloc>(
       create: (context) => OrderMapBloc()..loadMap(),
-      child: const AccountPageBody(),
+      child: AccountPageBody(phone: phone),
     );
   }
 }
 
 class AccountPageBody extends StatefulWidget {
-  const AccountPageBody({super.key});
+  final String? phone;
+  const AccountPageBody({super.key, this.phone});
 
   @override
   AccountPageBodyState createState() => AccountPageBodyState();
@@ -824,7 +828,7 @@ class AccountPageBodyState extends State<AccountPageBody> {
           ),
         ],
       ),
-      drawer: const Account(),
+      drawer: Account(phone: widget.phone),
       body: Stack(
         children: <Widget>[
           BlocBuilder<OrderMapBloc, OrderMapState>(

@@ -83,7 +83,12 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: "/account",
-      builder: (_, __) => const AccountPageState(),
+      builder: (context, state) {
+        final data = state.extra as Map<String, dynamic>;
+        return AccountPageState(
+          phone: data["mobile"] ?? "",
+        );
+      },
     ),
     GoRoute(
       path: "/support",
