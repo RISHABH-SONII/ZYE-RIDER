@@ -8,6 +8,8 @@ import 'package:zye_rides/core/constants/app_images.dart';
 import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'package:zye_rides/core/theme/colors.dart';
 import 'package:zye_rides/core/theme/style.dart';
+import 'package:zye_rides/features/account/presentation/bloc/map_screen_bloc.dart';
+import 'package:zye_rides/features/account/presentation/bloc/map_screen_state.dart';
 import 'package:zye_rides/features/order_map/presentation/bloc/order_map_bloc.dart';
 import 'package:zye_rides/features/order_map/presentation/bloc/order_map_state.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
@@ -20,6 +22,9 @@ import 'package:flutter_phoenix/flutter_phoenix.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:zye_rides/core/services/driver_service.dart';
+
+import '../../../../core/services/mqtt_service.dart';
+import '../bloc/map_screen_event.dart';
 
 class Account extends StatefulWidget {
   final String? phone;
@@ -57,206 +62,210 @@ class AccountState extends State<Account> {
 
   @override
   Widget build(BuildContext context) {
-    return Drawer(
-      width: MediaQuery.of(context).size.width * 0.85,
-      child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-        ),
-        child: Column(
-          children: <Widget>[
-            UserProfileHeader(phone: widget.phone),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                physics: const BouncingScrollPhysics(),
-                children: <Widget>[
-                  const SizedBox(height: 16),
+    return BlocBuilder<MapScreenBloc,MapScreenState>(
+      builder: (context, state) {
+        return Drawer(
+          width: MediaQuery.of(context).size.width * 0.85,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+            ),
+            child: Column(
+              children: <Widget>[
+                UserProfileHeader(phone: widget.phone),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    physics: const BouncingScrollPhysics(),
+                    children: <Widget>[
+                      const SizedBox(height: 16),
 
-                  // Main Menu Section
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24, bottom: 12),
-                    child: Text(
-                      'MAIN MENU',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey[500],
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-
-                  _buildElegantMenuItem(
-                    context,
-                    index: 0,
-                    icon: Icons.home_rounded,
-                    title: AppLocalizations.of(context)!.homeText ?? 'Home',
-                    onTap: () {
-                      _setSelectedIndex(0);
-                      context.go("/account");
-                      // Navigator.popAndPushNamed(
-                      //     context, PageRoutes.accountPage);
-                    },
-                  ),
-                  _buildElegantMenuItem(
-                    context,
-                    index: 1,
-                    icon: Icons.directions_car_filled_rounded,
-                    title: AppLocalizations.of(context)!.drives ?? 'Drives',
-                    onTap: () {
-                      _setSelectedIndex(1);
-                      context.go("/drives");
-                      // Navigator.popAndPushNamed(context, PageRoutes.drivesPage);
-                    },
-                  ),
-                  _buildElegantMenuItem(
-                    context,
-                    index: 2,
-                    icon: Icons.insert_chart_rounded,
-                    title: AppLocalizations.of(context)!.insight ?? 'Insight',
-                    onTap: () {
-                      _setSelectedIndex(2);
-                      context.go("/insights");
-                      // Navigator.popAndPushNamed(
-                      //     context, PageRoutes.insightPage);
-                    },
-                  ),
-                  _buildElegantMenuItem(
-                    context,
-                    index: 3,
-                    icon: Icons.account_balance_wallet_rounded,
-                    title: AppLocalizations.of(context)!.wallet ?? 'Wallet',
-                    onTap: () {
-                      _setSelectedIndex(3);
-                      context.go("/wallet");
-                      // Navigator.popAndPushNamed(context, PageRoutes.walletPage);
-                    },
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Others Section
-                  Padding(
-                    padding: const EdgeInsets.only(left: 24, bottom: 12),
-                    child: Text(
-                      'OTHERS',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey[500],
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-
-                  _buildElegantMenuItem(
-                    context,
-                    index: 4,
-                    icon: Icons.description_rounded,
-                    title: AppLocalizations.of(context)!.tnc ??
-                        'Terms & Conditions',
-                    onTap: () {
-                      _setSelectedIndex(4);
-                      context.go("/tnc");
-                      // Navigator.popAndPushNamed(context, PageRoutes.tncPage);
-                    },
-                  ),
-                  _buildElegantMenuItem(
-                    context,
-                    index: 5,
-                    icon: Icons.headset_mic_rounded,
-                    title: AppLocalizations.of(context)!.support ?? 'Support',
-                    onTap: () {
-                      _setSelectedIndex(5);
-                      context.go("/support", extra: number);
-                      // Navigator.popAndPushNamed(context, PageRoutes.supportPage,
-                      //     arguments: number);
-                    },
-                  ),
-                  _buildElegantMenuItem(
-                    context,
-                    index: 6,
-                    icon: Icons.settings_rounded,
-                    title: AppLocalizations.of(context)!.settings ?? 'Settings',
-                    onTap: () {
-                      _setSelectedIndex(6);
-                      context.go("/settings");
-                      // Navigator.popAndPushNamed(context, PageRoutes.setting);
-                    },
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Logout Option
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: InkWell(
-                      onTap: () => _showLogoutDialog(context),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.logout_rounded,
-                              color: Colors.red[700],
-                              size: 22,
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              AppLocalizations.of(context)!.logout ?? 'Logout',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.red[700],
-                              ),
-                            ),
-                          ],
+                      // Main Menu Section
+                      Padding(
+                        padding: const EdgeInsets.only(left: 24, bottom: 12),
+                        child: Text(
+                          'MAIN MENU',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey[500],
+                            letterSpacing: 1,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
 
-                  const SizedBox(height: 12),
-                ],
-              ),
-            ),
-            // App version at bottom
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16.0),
-              color: Colors.grey.shade50,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Version 1.0.0',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      // Open app info
-                    },
-                    child: Text(
-                      'ZYE Rides',
-                      style: TextStyle(
-                        color: kMainColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                      _buildElegantMenuItem(
+                        context,
+                        index: 0,
+                        icon: Icons.home_rounded,
+                        title: AppLocalizations.of(context)!.homeText ?? 'Home',
+                        onTap: () {
+                          _setSelectedIndex(0);
+                          context.go("/account");
+                          // Navigator.popAndPushNamed(
+                          //     context, PageRoutes.accountPage);
+                        },
                       ),
-                    ),
+                      _buildElegantMenuItem(
+                        context,
+                        index: 1,
+                        icon: Icons.directions_car_filled_rounded,
+                        title: AppLocalizations.of(context)!.drives ?? 'Drives',
+                        onTap: () {
+                          _setSelectedIndex(1);
+                          context.go("/drives");
+                          // Navigator.popAndPushNamed(context, PageRoutes.drivesPage);
+                        },
+                      ),
+                      _buildElegantMenuItem(
+                        context,
+                        index: 2,
+                        icon: Icons.insert_chart_rounded,
+                        title: AppLocalizations.of(context)!.insight ?? 'Insight',
+                        onTap: () {
+                          _setSelectedIndex(2);
+                          context.go("/insights");
+                          // Navigator.popAndPushNamed(
+                          //     context, PageRoutes.insightPage);
+                        },
+                      ),
+                      _buildElegantMenuItem(
+                        context,
+                        index: 3,
+                        icon: Icons.account_balance_wallet_rounded,
+                        title: AppLocalizations.of(context)!.wallet ?? 'Wallet',
+                        onTap: () {
+                          _setSelectedIndex(3);
+                          context.go("/wallet");
+                          // Navigator.popAndPushNamed(context, PageRoutes.walletPage);
+                        },
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Others Section
+                      Padding(
+                        padding: const EdgeInsets.only(left: 24, bottom: 12),
+                        child: Text(
+                          'OTHERS',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey[500],
+                            letterSpacing: 1,
+                          ),
+                        ),
+                      ),
+
+                      _buildElegantMenuItem(
+                        context,
+                        index: 4,
+                        icon: Icons.description_rounded,
+                        title: AppLocalizations.of(context)!.tnc ??
+                            'Terms & Conditions',
+                        onTap: () {
+                          _setSelectedIndex(4);
+                          context.go("/tnc");
+                          // Navigator.popAndPushNamed(context, PageRoutes.tncPage);
+                        },
+                      ),
+                      _buildElegantMenuItem(
+                        context,
+                        index: 5,
+                        icon: Icons.headset_mic_rounded,
+                        title: AppLocalizations.of(context)!.support ?? 'Support',
+                        onTap: () {
+                          _setSelectedIndex(5);
+                          context.go("/support", extra: number);
+                          // Navigator.popAndPushNamed(context, PageRoutes.supportPage,
+                          //     arguments: number);
+                        },
+                      ),
+                      _buildElegantMenuItem(
+                        context,
+                        index: 6,
+                        icon: Icons.settings_rounded,
+                        title: AppLocalizations.of(context)!.settings ?? 'Settings',
+                        onTap: () {
+                          _setSelectedIndex(6);
+                          context.go("/settings");
+                          // Navigator.popAndPushNamed(context, PageRoutes.setting);
+                        },
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Logout Option
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: InkWell(
+                          onTap: () => _showLogoutDialog(context),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 12),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.logout_rounded,
+                                  color: Colors.red[700],
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  AppLocalizations.of(context)!.logout ?? 'Logout',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.red[700],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                // App version at bottom
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16.0),
+                  color: Colors.grey.shade50,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Version 1.0.0',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 12,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          // Open app info
+                        },
+                        child: Text(
+                          'ZYE Rides',
+                          style: TextStyle(
+                            color: kMainColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -455,6 +464,7 @@ class UserProfileHeaderState extends State<UserProfileHeader> {
           city: user["city"] ?? "",
           state: user["state"] ?? "",
           country: user["country"] ?? "",
+          id: user['id'] ?? "",
         );
 
         print("userData ::: $user");
@@ -721,10 +731,12 @@ class AccountPageBodyState extends State<AccountPageBody> {
   final Set<Marker> _markers = {};
   CameraPosition _initialCameraPosition = const CameraPosition(
     target: LatLng(37.42796133580664, -122.085749655962),
-    zoom: 14.4746,
+    zoom: 15,
   );
   LatLng? _currentLocation;
   final DriverService driverService = DriverService();
+  StreamSubscription<Position>? _positionStream;
+
 
   @override
   void initState() {
@@ -732,8 +744,92 @@ class AccountPageBodyState extends State<AccountPageBody> {
       mapStyle = string;
     });
     super.initState();
-    _getCurrentLocation();
+    //_getCurrentLocation();
     MapUtils.getMarkerPic();
+    _listenToLocationUpdates();
+
+  }
+
+  void _listenToLocationUpdates() async {
+    print("🛰️ Starting location listener...");
+
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      print('⚠️ Location services are disabled.');
+      return;
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        print('🚫 Location permissions denied.');
+        return;
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      print('❌ Location permissions permanently denied.');
+      return;
+    }
+
+    // Get initial position
+    try {
+      Position initialPosition = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.best,
+      );
+      print("✅ Initial Position: ${initialPosition.latitude}, ${initialPosition.longitude}");
+      _updateCurrentLocation(initialPosition);
+    } catch (e) {
+      print("⚠️ Failed to get initial location: $e");
+    }
+
+    // Start listening for live updates
+    print("📡 Listening for live location updates...");
+    _positionStream = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.bestForNavigation, // most precise
+        distanceFilter: 5, // every 5 meters
+      ),
+    ).listen((Position position) {
+      _updateCurrentLocation(position);
+    });
+  }
+
+  void _updateCurrentLocation(Position position) async {
+    print("📍 Updated Location: ${position.latitude}, ${position.longitude}");
+
+    LatLng newLocation = LatLng(position.latitude, position.longitude);
+
+    setState(() {
+      _currentLocation = newLocation;
+      _markers.removeWhere((m) => m.markerId.value == 'currentLocation');
+      _markers.add(
+        Marker(
+          markerId: const MarkerId('currentLocation'),
+          position: newLocation,
+          icon: markerss.isNotEmpty
+              ? markerss.first
+              : BitmapDescriptor.defaultMarker,
+        ),
+      );
+    });
+
+    if (_mapController.isCompleted) {
+      final controller = await _mapController.future;
+      controller.animateCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(
+            target: newLocation,
+            zoom: 17,
+            tilt: 45,
+            bearing: position.heading,
+          ),
+        ),
+      );
+    } else {
+      print("⚠️ MapController not ready yet.");
+    }
   }
 
   Future<void> _getCurrentLocation() async {
@@ -764,7 +860,7 @@ class AccountPageBodyState extends State<AccountPageBody> {
       _currentLocation = LatLng(position.latitude, position.longitude);
       _initialCameraPosition = CameraPosition(
         target: _currentLocation!,
-        zoom: 14.4746,
+        zoom: 15,
       );
 
       // Add marker at current position
@@ -780,6 +876,7 @@ class AccountPageBodyState extends State<AccountPageBody> {
 
   @override
   void dispose() {
+    _positionStream?.cancel();
     super.dispose();
   }
 
@@ -791,109 +888,115 @@ class AccountPageBodyState extends State<AccountPageBody> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.white,
-        centerTitle: false,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              isoffline
-                  ? AppLocalizations.of(context)!.offlineText ?? 'Offline'
-                  : AppLocalizations.of(context)!.onlineText ?? 'Online',
-              style: const TextStyle(
-                color: Colors.black87,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            Text(
-              isoffline
-                  ? 'You are currently offline'
-                  : 'You are available to accept rides',
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 12,
-                fontWeight: FontWeight.normal,
-              ),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: _buildStatusToggle(),
-          ),
-        ],
-      ),
-      drawer: Account(phone: widget.phone),
-      body: Stack(
-        children: <Widget>[
-          BlocBuilder<OrderMapBloc, OrderMapState>(
-            builder: (context, state) {
-              return GoogleMap(
-                zoomControlsEnabled: false,
-                mapType: MapType.normal,
-                initialCameraPosition: _initialCameraPosition,
-                markers: _markers,
-                style: mapStyle,
-                onMapCreated: (GoogleMapController controller) async {
-                  _mapController.complete(controller);
-                  mapStyleController = controller;
-                },
-                myLocationEnabled: true,
-                myLocationButtonEnabled: false,
-              );
-            },
-          ),
-
-          // Location Button
-          Positioned(
-            right: 16,
-            bottom: isoffline ? 250 : 100,
-            child: FloatingActionButton.small(
-              heroTag: 'locationButton',
+    return BlocProvider(
+      create: (context) => MapScreenBloc(
+          mqttService: MqttService()),
+      child: BlocBuilder<MapScreenBloc,MapScreenState>(
+        builder: (context, state) {
+          final bloc = context.read<MapScreenBloc>();
+          return Scaffold(
+            appBar: AppBar(
+              elevation: 0,
               backgroundColor: Colors.white,
-              elevation: 2,
-              onPressed: () async {
-                if (_currentLocation != null) {
-                  final GoogleMapController controller =
-                      await _mapController.future;
-                  controller.animateCamera(
-                    CameraUpdate.newCameraPosition(
-                      CameraPosition(
-                        target: _currentLocation!,
-                        zoom: 15,
-                      ),
+              centerTitle: false,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isoffline
+                        ? AppLocalizations.of(context)!.offlineText ?? 'Offline'
+                        : AppLocalizations.of(context)!.onlineText ?? 'Online',
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
-                  );
-                }
-              },
-              child: Icon(
-                Icons.my_location_rounded,
-                color: kMainColor,
-                size: 20,
+                  ),
+                  Text(
+                    isoffline
+                        ? 'You are currently offline'
+                        : 'You are available to accept rides',
+                    style: TextStyle(
+                      color: Colors.grey[600],
+                      fontSize: 12,
+                      fontWeight: FontWeight.normal,
+                    ),
+                  ),
+                ],
               ),
+              actions: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(right: 16.0),
+                  child: _buildStatusToggle(bloc),
+                ),
+              ],
             ),
-          ),
+            drawer: Account(phone: widget.phone),
+            body: Stack(
+              children: <Widget>[
+                BlocBuilder<OrderMapBloc, OrderMapState>(
+                  builder: (context, state) {
+                    return GoogleMap(
+                      zoomControlsEnabled: false,
+                      mapType: MapType.normal,
+                      initialCameraPosition: _initialCameraPosition,
+                      markers: _markers,
+                      style: mapStyle,
+                      onMapCreated: (GoogleMapController controller) async {
+                        _mapController.complete(controller);
+                        mapStyleController = controller;
+                      },
+                      myLocationEnabled: true,
+                      myLocationButtonEnabled: false,
+                    );
+                  },
+                ),
 
-          if (isoffline)
-            Positioned(
-              bottom: 20,
-              left: 0,
-              right: 0,
-              child: _buildStatsSummaryCard(),
+                // Location Button
+                Positioned(
+                  right: 16,
+                  bottom: isoffline ? 250 : 100,
+                  child: FloatingActionButton.small(
+                    heroTag: 'locationButton',
+                    backgroundColor: Colors.white,
+                    elevation: 2,
+                    onPressed: () async {
+                      if (_currentLocation != null) {
+                        final GoogleMapController controller =
+                        await _mapController.future;
+                        controller.animateCamera(
+                          CameraUpdate.newCameraPosition(
+                            CameraPosition(
+                              target: _currentLocation!,
+                              zoom: 18,
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    child: Icon(
+                      Icons.my_location_rounded,
+                      color: kMainColor,
+                      size: 20,
+                    ),
+                  ),
+                ),
+
+                if (isoffline)
+                  Positioned(
+                    bottom: 20,
+                    left: 0,
+                    right: 0,
+                    child: _buildStatsSummaryCard(),
+                  ),
+              ],
             ),
-        ],
-      ),
-      floatingActionButton: isoffline
-          ? null
-          : FloatingActionButton.extended(
-        onPressed: () {
-          context.push("/ride/new");
-        },
+            floatingActionButton: isoffline
+                ? null
+                : FloatingActionButton.extended(
+              onPressed: () {
+                context.push("/ride/new");
+              },
               // onPressed: () =>
               //     Navigator.pushNamed(context, PageRoutes.newRidePage),
               backgroundColor: kMainColor,
@@ -903,11 +1006,14 @@ class AccountPageBodyState extends State<AccountPageBody> {
               label: const Text('New Rides',
                   style: TextStyle(fontWeight: FontWeight.bold)),
             ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+            floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+          );
+        },
+      ),
     );
   }
 
-  Widget _buildStatusToggle() {
+  Widget _buildStatusToggle(bloc) {
     return isoffline
         ? AnimatedContainer(
             duration: const Duration(milliseconds: 300),
@@ -916,6 +1022,7 @@ class AccountPageBodyState extends State<AccountPageBody> {
                 setState(() {
                   isoffline = false;
                 });
+                bloc.add(ToggleDriverOnline());
                 driverService.setDriverAvailability(true, getDriverId());
               },
               icon: const Icon(Icons.play_circle_fill_rounded, size: 16),

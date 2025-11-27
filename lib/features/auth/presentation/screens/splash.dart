@@ -53,7 +53,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _checkUserAndNavigate() async {
     try {
-      await Future.delayed(const Duration(seconds: 1000));
+      await Future.delayed(const Duration(seconds: 2));
 
       final token = await SharedPrefHelper.getAuthToken();
 

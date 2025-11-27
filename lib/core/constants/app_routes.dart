@@ -34,6 +34,8 @@ import 'package:zye_rides/features/auth/presentation/screens/social_login.dart';
 import 'package:zye_rides/features/auth/presentation/screens/contact_details_screen.dart';
 import 'package:zye_rides/features/auth/presentation/screens/otp_screen.dart';
 
+import '../helpers/shared_pref_helper/shared_pref_helper.dart';
+
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final GoRouter appRouter = GoRouter(
@@ -84,12 +86,21 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: "/account",
       builder: (context, state) {
-        final data = state.extra as Map<String, dynamic>;
-        return AccountPageState(
-          phone: data["mobile"] ?? "",
+        final data = (state.extra as Map<String, dynamic>?) ?? {};
+        return FutureBuilder<String?>(
+          future: SharedPrefHelper.getUserMobile(), // returns Future<String?>
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final phone = data["mobile"] ?? snapshot.data ?? "";
+
+            return AccountPageState(phone: phone);
+          },
         );
       },
     ),
+
     GoRoute(
       path: "/support",
       builder: (_, __) => const SupportPage(),

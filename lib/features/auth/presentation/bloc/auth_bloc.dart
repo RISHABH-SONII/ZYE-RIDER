@@ -83,6 +83,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
         if (token != null && token is String) {
           await SharedPrefHelper.saveAuthToken(token);
+          await SharedPrefHelper.setUserMobile(event.phone);
           print("🔒 Token saved successfully: $token");
           emit(OtpVerifiedSuccess(isNewUser: isNewUser));
         } else {

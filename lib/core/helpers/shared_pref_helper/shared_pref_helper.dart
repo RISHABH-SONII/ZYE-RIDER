@@ -14,6 +14,8 @@ class SharedPrefHelper {
   static const String userCountry = 'user_country';
   static const String keySelectedMenuIndex = 'selected_menu_index';
   static const String keyAuthToken = 'token';
+  static const String id = 'id';
+  static const String mobile = 'mobile';
 
 
   static Future<bool> saveSelectedMenuIndex(int index) async {
@@ -48,6 +50,7 @@ class SharedPrefHelper {
     required String city,
     required String state,
     required String country,
+    required String id,
   }) async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -62,6 +65,7 @@ class SharedPrefHelper {
       await prefs.setString(userCity, city);
       await prefs.setString(userState, state);
       await prefs.setString(userCountry, country);
+      await prefs.setString(id, id);
       await prefs.setString(keyRegistrationDate, DateTime.now().toIso8601String());
 
       return true;
@@ -88,6 +92,7 @@ class SharedPrefHelper {
         userState: prefs.getString(userState) ?? '',
         userCountry: prefs.getString(userCountry) ?? '',
         keyRegistrationDate: prefs.getString(keyRegistrationDate) ?? '',
+        id: prefs.getString(id) ?? ""
       };
     } catch (e) {
       print('Error getting user profile: $e');
@@ -103,6 +108,35 @@ class SharedPrefHelper {
     } catch (e) {
       print('Error checking user profile: $e');
       return false;
+    }
+  }
+
+  static Future<String> getUserProfileID() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      return prefs.getString(id) ?? "";
+    } catch (e) {
+      print('Error getUserProfileID $e');
+      return "";
+    }
+  }
+
+  static Future<String> getUserMobile() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      return prefs.getString(mobile) ?? "";
+    } catch (e) {
+      print('Error getUserMobile $e');
+      return "";
+    }
+  }
+
+  static Future<void> setUserMobile(value) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(mobile, value);
+    } catch (e) {
+      print('Error setUserMobile $e');
     }
   }
 
@@ -122,6 +156,7 @@ class SharedPrefHelper {
       await prefs.remove(userCountry);
       await prefs.remove(keyRegistrationDate);
       await prefs.remove(keyAuthToken);
+      await prefs.remove(id);
       return true;
     } catch (e) {
       print('Error clearing user profile: $e');

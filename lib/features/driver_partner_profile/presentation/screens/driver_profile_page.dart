@@ -1393,6 +1393,7 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
               city: '',
               address: '',
               state: '',
+              id: "",
             );
 
             ScaffoldMessenger.of(context).showSnackBar(
