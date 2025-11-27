@@ -2141,6 +2141,12 @@ class ProfileFormViewState extends State<ProfileFormView> {
             phone: _phoneController.text.trim(),
             email: _emailController.text.trim(),
             vehicleType: _selectedCategory ?? '',
+            gender: '',
+            dob: '',
+            country: '',
+            city: '',
+            address: '',
+            state: '',
           );
           
           ScaffoldMessenger.of(context).showSnackBar(

@@ -39,16 +39,13 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 final GoRouter appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
   initialLocation: "/splash",
-
   routes: [
-
     // ---------------------------------------------------
     // LOGIN FLOW (nested)
     // ---------------------------------------------------
     GoRoute(
       path: "/login",
       builder: (_, __) => const ContactNumberScreen(),
-
       routes: [
         GoRoute(
           path: "social",
@@ -56,15 +53,17 @@ final GoRouter appRouter = GoRouter(
         ),
         GoRoute(
           path: "registration",
-          builder: (_, __) => const ContactDetailsScreen(),
+          builder: (context, state) {
+            final data = state.extra as Map<String, dynamic>;
+            return ContactDetailsScreen(mobileNo: data["mobile"] ?? "");
+          },
         ),
         GoRoute(
           path: "otp",
           builder: (context, state) {
-            final phone = state.extra as String?;
+            final data = state.extra as Map<String, dynamic>;
             return OtpScreen(
-                  () => context.go("/account"),
-              phone: phone,
+              phone: data["mobile"] ?? "",
             );
           },
         ),
@@ -148,7 +147,6 @@ final GoRouter appRouter = GoRouter(
     ),
   ],
 );
-
 
 // import 'package:zye_rides/features/about_us/presentation/screens/about_us_page.dart';
 // import 'package:zye_rides/features/add_to_bank/presentation/screens/addtobank_page.dart';

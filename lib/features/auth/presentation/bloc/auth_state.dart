@@ -45,6 +45,16 @@ class OtpVerifiedSuccess extends AuthState {
   List<Object?> get props => [isNewUser];
 }
 
+class RegisterSuccess extends AuthState {
+  final String message;
+
+  const RegisterSuccess(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}
+
+
 class AuthFailure extends AuthState {
   final String message;
 

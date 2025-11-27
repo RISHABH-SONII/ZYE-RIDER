@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:zye_rides/features/auth/presentation/service/register_model.dart';
 
 abstract class AuthEvent extends Equatable {
   const AuthEvent();
@@ -35,5 +36,12 @@ class VerifyOtp extends AuthEvent {
   @override
   List<Object?> get props => [phone, otp, role];
 }
+
+class RegisterUser extends AuthEvent {
+  final RegisterUserRequest request;
+  const RegisterUser(this.request);
+}
+
+
 
 class AuthReset extends AuthEvent {}

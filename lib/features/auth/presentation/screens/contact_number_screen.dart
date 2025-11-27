@@ -23,7 +23,6 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   String isoCode = '+91'; // Fixed to India
 
-
   // String? _getValidationError(String value) {
   //   if (value.isEmpty) {
   //     return 'Please enter your mobile number';
@@ -54,11 +53,9 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
           }
 
           if (state is AuthSuccess) {
-            if (state.isNewUser) {
-              context.push("/login/registration");
-            } else {
-              context.push("/login/otp", extra: state.phone);
-            }
+            context.push("/login/otp", extra: {
+              "mobile":state.phone
+            });
           }
         },
         builder: (context, state) {

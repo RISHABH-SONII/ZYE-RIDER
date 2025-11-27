@@ -21,8 +21,7 @@ class AppImages {
   static const String icName = '$icons/ic_name.png';
   static const String icPhone = '$icons/ic_phone.png';
   static const String icMail = '$icons/ic_mail.png';
-
-
+  static const String icLocation = '$icons/location.png';
 
   static const String logoDelivery = '$logos/logo_delivery.png';
   static const String delivery = '$logos/delivery.png';

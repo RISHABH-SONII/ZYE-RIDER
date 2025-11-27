@@ -1,7 +1,9 @@
 import 'dart:async';
-
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
+import 'package:zye_rides/core/constants/api_endpoints.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
 import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'package:zye_rides/core/theme/colors.dart';
@@ -356,7 +358,7 @@ class AccountState extends State<Account> {
           ),
           actions: <Widget>[
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => context.pop(),
               style: TextButton.styleFrom(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -374,7 +376,9 @@ class AccountState extends State<Account> {
             ),
             ElevatedButton(
               onPressed: () {
-                Phoenix.rebirth(context);
+                // Phoenix.rebirth(context);
+                SharedPrefHelper.clearUserProfile();
+                context.go("/login");
               },
               style: ElevatedButton.styleFrom(
                 foregroundColor: Colors.white,
@@ -420,15 +424,52 @@ class UserProfileHeaderState extends State<UserProfileHeader> {
 
   Future<void> _loadUserProfile() async {
     try {
-      // Fetch user profile data using UserProfileManager
-      final userData = await SharedPrefHelper.getUserProfile();
+      final token = await SharedPrefHelper.getAuthToken();
 
-      setState(() {
-        _userData = userData;
-        _isLoading = false;
-      });
+      final response = await http.get(
+        Uri.parse(ApiEndpoints.fetchProfile("9685791791")),
+        headers: {
+          "Authorization": "Bearer $token",
+          "accept": "application/json",
+        }
+      );
+
+      print("PROFILE API STATUS: ${response.statusCode}");
+      print("PROFILE API BODY: ${response.body}");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        final user = data; // Adjust if your response differs
+
+        await SharedPrefHelper.saveUserProfile(
+          name: user["name"] ?? "",
+          phone: user["phoneNumber"] ?? "",
+          email: user["email"] ?? "",
+          vehicleType: user["vehicleType"] ?? "",
+          gender: user["gender"] ?? "",
+          dob: user["dateOfBirth"] ?? "",
+          address: user["detailedAddress"] ?? "",
+          city: user["city"] ?? "",
+          state: user["state"] ?? "",
+          country: user["country"] ?? "",
+        );
+
+        print("userData ::: $user");
+        // UPDATE UI MAP FOR DISPLAY
+        setState(() {
+          _userData = {
+            SharedPrefHelper.keyUserName: user["name"] ?? "",
+            SharedPrefHelper.keyUserPhone: user["phoneNumber"] ?? "",
+            SharedPrefHelper.keyUserEmail: user["email"] ?? "",
+          };
+          _isLoading = false;
+        });
+
+      }
+      // Fetch user profile data using UserProfileManager
     } catch (e) {
-      print('Error loading user profile: $e');
+      print('Fetching profile failed: $e');
       setState(() {
         _isLoading = false;
       });

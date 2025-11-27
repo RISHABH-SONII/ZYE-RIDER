@@ -74,12 +74,20 @@ class AppLocalizations {
     return _localizedValues[locale.languageCode]!['emailAddress'];
   }
 
+  String? get address {
+    return _localizedValues[locale.languageCode]!['address'];
+  }
+
   String? get vehicleType {
     return _localizedValues[locale.languageCode]!['vehicleType'];
   }
 
   String? get mobileNumber {
     return _localizedValues[locale.languageCode]!['mobileNumber'];
+  }
+
+  String? get dateOfBirth {
+    return _localizedValues[locale.languageCode]!['dateOfBirth'];
   }
 
   String? get verificationText {
@@ -380,6 +388,14 @@ class AppLocalizations {
 
   String? get rc {
     return _localizedValues[locale.languageCode]!['rc'];
+  }
+
+  String? get businessLicense {
+    return _localizedValues[locale.languageCode]!['businessLicense'];
+  }
+
+  String? get tradeLicense {
+    return _localizedValues[locale.languageCode]!['tradeLicense'];
   }
 
   String? get govtID {

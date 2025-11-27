@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
 import 'package:zye_rides/core/constants/api_endpoints.dart';
+import 'package:zye_rides/features/auth/presentation/service/authRepo.dart';
 
 import '../../../../core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'auth_event.dart';
@@ -11,11 +12,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc() : super(AuthInitial()) {
     on<SendLoginOtp>(_sendOtp);
     on<VerifyOtp>(_verifyOtp);
+    on<RegisterUser>(_registerUser);
     on<AuthReset>((event, emit) => emit(AuthInitial()));
   }
 
-  Future<void> _sendOtp(
-      SendLoginOtp event, Emitter<AuthState> emit) async {
+  Future<void> _sendOtp(SendLoginOtp event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
 
     try {
@@ -35,10 +36,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       print(data);
 
       if (response.statusCode == 200) {
-        bool isNew = data["isNewUser"] ?? false;
+        bool isNewUser = data["data"]["newUser"] ?? false;
 
         emit(AuthSuccess(
-          isNewUser: isNew,
+          isNewUser: isNewUser,
           phone: event.phone,
         ));
       } else {
@@ -53,7 +54,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       print("📡 POST → ${ApiEndpoints.validateOtp}");
-      print("📡 phone,otp,role → ${event.phone} _ ${event.otp} _ ${event.role}");
+      print(
+          "📡 phone,otp,role → ${event.phone} _ ${event.otp} _ ${event.role}");
 
       final response = await http.post(
         Uri.parse(ApiEndpoints.validateOtp),
@@ -76,6 +78,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         print("✅ OTP Validation Response: $data");
 
         final token = data["token"];
+        print("Token ::: $token");
         final isNewUser = data["newUser"] ?? false;
 
         if (token != null && token is String) {
@@ -83,7 +86,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           print("🔒 Token saved successfully: $token");
           emit(OtpVerifiedSuccess(isNewUser: isNewUser));
         } else {
-          emit(AuthFailure("Missing token in response"));
+          emit(const AuthFailure("Missing token in response"));
         }
       } else {
         emit(AuthFailure("Server error (${response.statusCode})"));
@@ -91,6 +94,25 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (e) {
       print("E : $e");
       emit(AuthFailure("Network error: $e"));
+    }
+  }
+
+  Future<void> _registerUser(
+      RegisterUser event, Emitter<AuthState> emit) async {
+    emit(AuthLoading());
+
+    try {
+      final token = await SharedPrefHelper.getAuthToken();
+      final message = await AuthRepository().registerUser(event.request, token);
+      print("Register message ::: $message");
+      if(message == 'Registration successful'){
+        emit(RegisterSuccess(message));
+      } else{
+        emit(const AuthFailure('Registration failed'));
+      }
+    } catch (e) {
+      print("Register failed message ::: ${e.toString()}");
+      emit(AuthFailure(e.toString()));
     }
   }
 }

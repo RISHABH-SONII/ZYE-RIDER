@@ -4,7 +4,9 @@ class ApiEndpoints {
 
   // Authentication
   static const String login = "$baseUrl/zyepartner/user/v1/partner/login";
+  static const String register = "$baseUrl/zyepartner/user/v1/create";
   static const String validateOtp = "$baseUrl/zyepartner/user/v1/verify-otp";
+  static String fetchProfile(String mobileNo) => "$baseUrl/zyepartner/user/v1/phone/$mobileNo";
   // static const String validateOtp = "$baseUrl/auth/v1/user/login/otp";
 
   // Profile

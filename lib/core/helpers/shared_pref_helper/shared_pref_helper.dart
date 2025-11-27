@@ -6,6 +6,12 @@ class SharedPrefHelper {
   static const String keyUserEmail = 'user_email';
   static const String keyUserVehicleType = 'user_vehicle_type';
   static const String keyRegistrationDate = 'registration_date';
+  static const String userGender = 'user_gender';
+  static const String userDob = 'user_dob';
+  static const String userAddress = 'user_address';
+  static const String userCity = 'user_city';
+  static const String userState = 'user_state';
+  static const String userCountry = 'user_country';
   static const String keySelectedMenuIndex = 'selected_menu_index';
   static const String keyAuthToken = 'token';
 
@@ -36,6 +42,12 @@ class SharedPrefHelper {
     required String phone,
     required String email,
     required String vehicleType,
+    required String gender,
+    required String dob,
+    required String address,
+    required String city,
+    required String state,
+    required String country,
   }) async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -44,6 +56,12 @@ class SharedPrefHelper {
       await prefs.setString(keyUserPhone, phone);
       await prefs.setString(keyUserEmail, email);
       await prefs.setString(keyUserVehicleType, vehicleType);
+      await prefs.setString(userGender, gender);
+      await prefs.setString(userDob, dob);
+      await prefs.setString(userAddress, address);
+      await prefs.setString(userCity, city);
+      await prefs.setString(userState, state);
+      await prefs.setString(userCountry, country);
       await prefs.setString(keyRegistrationDate, DateTime.now().toIso8601String());
 
       return true;
@@ -63,6 +81,12 @@ class SharedPrefHelper {
         keyUserPhone: prefs.getString(keyUserPhone) ?? '',
         keyUserEmail: prefs.getString(keyUserEmail) ?? '',
         keyUserVehicleType: prefs.getString(keyUserVehicleType) ?? '',
+        userGender: prefs.getString(userGender) ?? '',
+        userDob: prefs.getString(userDob) ?? '',
+        userAddress: prefs.getString(userAddress) ?? '',
+        userCity: prefs.getString(userCity) ?? '',
+        userState: prefs.getString(userState) ?? '',
+        userCountry: prefs.getString(userCountry) ?? '',
         keyRegistrationDate: prefs.getString(keyRegistrationDate) ?? '',
       };
     } catch (e) {
@@ -90,7 +114,14 @@ class SharedPrefHelper {
       await prefs.remove(keyUserPhone);
       await prefs.remove(keyUserEmail);
       await prefs.remove(keyUserVehicleType);
+      await prefs.remove(userGender);
+      await prefs.remove(userDob);
+      await prefs.remove(userAddress);
+      await prefs.remove(userCity);
+      await prefs.remove(userState);
+      await prefs.remove(userCountry);
       await prefs.remove(keyRegistrationDate);
+      await prefs.remove(keyAuthToken);
       return true;
     } catch (e) {
       print('Error clearing user profile: $e');

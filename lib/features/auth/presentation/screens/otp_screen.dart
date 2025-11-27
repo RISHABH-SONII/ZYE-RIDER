@@ -13,10 +13,9 @@ import 'package:zye_rides/features/auth/presentation/bloc/auth_state.dart';
 import '../bloc/auth_event.dart';
 
 class OtpScreen extends StatefulWidget {
-  final VoidCallback onVerificationDone;
   final String? phone;
 
-  const OtpScreen(this.onVerificationDone, {super.key, this.phone});
+  const OtpScreen({super.key, this.phone});
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
@@ -133,8 +132,8 @@ class _OtpScreenState extends State<OtpScreen> {
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthLoading) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text("Verifying OTP...")));
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Verifying OTP...")));
           }
           if (state is AuthFailure) {
             setState(() {
@@ -142,7 +141,12 @@ class _OtpScreenState extends State<OtpScreen> {
             });
           }
           if (state is OtpVerifiedSuccess) {
-            context.go("/account");
+            if (state.isNewUser) {
+              context.push("/login/registration",
+                  extra: {"mobile": widget.phone ?? ""});
+            } else {
+              context.go("/account"); // TODO just uncomment this and remove upper route
+            }
           }
         },
         builder: (context, state) {
@@ -152,7 +156,6 @@ class _OtpScreenState extends State<OtpScreen> {
                 beginOffset: const Offset(0, 0.3),
                 endOffset: const Offset(0, 0),
                 slideCurve: Curves.easeOutQuint,
-                // child: OtpVerify(widget.onVerificationDone),
                 child: GestureDetector(
                   // Tapping outside input fields hides keyboard
                   onTap: () => FocusScope.of(context).unfocus(),
@@ -297,16 +300,16 @@ class _OtpScreenState extends State<OtpScreen> {
 
                                     if (otp.length < 6) {
                                       setState(() {
-                                        _errorText = "Please enter a valid 6-digit code.";
+                                        _errorText =
+                                            "Please enter a valid 6-digit code.";
                                       });
                                       return;
                                     }
                                     context.read<AuthBloc>().add(VerifyOtp(
-                                      phone: widget.phone ?? "",
-                                      otp: otp,
-                                      role: 'DRIVER',
-                                    ));
-
+                                          phone: widget.phone ?? "",
+                                          otp: otp,
+                                          role: 'DRIVER',
+                                        ));
                                   },
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: kMainColor,
@@ -321,14 +324,14 @@ class _OtpScreenState extends State<OtpScreen> {
                                     disabledForegroundColor: Colors.white,
                                   ),
                                   child: Text(
-                                          AppLocalizations.of(context)
-                                                  ?.continueText ??
-                                              'Verify',
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
+                                    AppLocalizations.of(context)
+                                            ?.continueText ??
+                                        'Verify',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -370,10 +373,8 @@ class _OtpScreenState extends State<OtpScreen> {
         focusNode: FocusNode(),
         onKey: (RawKeyEvent event) {
           if (event is RawKeyDownEvent) {
-            if (event.logicalKey ==
-                LogicalKeyboardKey.backspace) {
-              if (_controllers[index].text.isEmpty &&
-                  index > 0) {
+            if (event.logicalKey == LogicalKeyboardKey.backspace) {
+              if (_controllers[index].text.isEmpty && index > 0) {
                 // If current field is empty and backspace is pressed,
                 // move to previous field and clear it
                 _focusNodes[index - 1].requestFocus();
@@ -404,13 +405,9 @@ class _OtpScreenState extends State<OtpScreen> {
           ],
           onChanged: (value) => _onOtpChanged(index, value),
           onTap: () {
-            _controllers[index].selection =
-                TextSelection.fromPosition(
-                  TextPosition(
-                      offset: _controllers[index]
-                          .text
-                          .length),
-                );
+            _controllers[index].selection = TextSelection.fromPosition(
+              TextPosition(offset: _controllers[index].text.length),
+            );
           },
         ),
       ),
@@ -440,14 +437,12 @@ class _OtpScreenState extends State<OtpScreen> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              _errorText!,
-              style: const TextStyle(
-                color: Color(0xFFD32F2F),
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              )
-            ),
+            child: Text(_errorText!,
+                style: const TextStyle(
+                  color: Color(0xFFD32F2F),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                )),
           ),
         ],
       ),
