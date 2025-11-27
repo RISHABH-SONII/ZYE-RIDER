@@ -121,6 +121,16 @@ class SharedPrefHelper {
     }
   }
 
+  static Future<String> getUserName() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      return prefs.getString(keyUserName) ?? "";
+    } catch (e) {
+      print('Error getUserName $e');
+      return "";
+    }
+  }
+
   static Future<String> getUserMobile() async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();

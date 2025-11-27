@@ -9,6 +9,7 @@ import '../../../../core/services/mqtt_service.dart';
 class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
   final MqttService mqttService;
   StreamSubscription<Position>? _locationSub;
+  String? _driverIdentifier;
 
   MapScreenBloc({
     required this.mqttService,
@@ -20,32 +21,98 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
   /// Toggle driver online/offline — only MQTT + location now
   Future<void> _onToggleOnline(
       ToggleDriverOnline event, Emitter<MapScreenState> emit) async {
+    if (state.isProcessing) {
+      return;
+    }
+
+    emit(state.copyWith(isProcessing: true, clearErrorMessage: true));
+
     if (!state.isOnline) {
-      // 🟢 Go Online: connect + start location
-      print("Toggle ${state.isOnline}");
-      await mqttService.connect();
-      await _startLocationStream();
-      emit(state.copyWith(isOnline: true));
+      final driverIdentifier = await _resolveDriverIdentifier();
+      if (driverIdentifier == null) {
+        emit(state.copyWith(
+          isProcessing: false,
+          errorMessage: 'Driver profile missing. Please log in again.',
+        ));
+        return;
+      }
+
+      _driverIdentifier = driverIdentifier;
+      final connected = await mqttService.connect(driverIdentifier);
+      if (!connected) {
+        emit(state.copyWith(
+          isProcessing: false,
+          errorMessage: 'Unable to connect to live tracking.',
+        ));
+        return;
+      }
+      final locationError = await _startLocationStream(driverIdentifier);
+      if (locationError != null) {
+        mqttService.disconnect();
+        emit(state.copyWith(
+          isProcessing: false,
+          errorMessage: locationError,
+        ));
+        return;
+      }
+      emit(state.copyWith(isOnline: true, isProcessing: false));
     } else {
-      // 🔴 Go Offline: stop everything
       await _stopLocationStream();
       mqttService.disconnect();
-      emit(state.copyWith(isOnline: false));
+      _driverIdentifier = null;
+      emit(state.copyWith(isOnline: false, isProcessing: false));
     }
   }
 
   /// Start streaming location updates
-  Future<void> _startLocationStream() async {
-   final driverID = await SharedPrefHelper.getUserProfileID();
-    await Geolocator.requestPermission();
+  Future<String?> _startLocationStream(String driverIdentifier) async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      print('⚠️ Location services are disabled.');
+      return 'Location services are disabled on this device.';
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        print('🚫 Location permissions denied.');
+        return 'Location access is required to go online.';
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      print('❌ Location permissions permanently denied.');
+      return 'Location permissions are permanently denied for this app.';
+    }
+
+    await _locationSub?.cancel();
+
+    try {
+      final initialPosition = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.best,
+      );
+      add(LocationUpdated(
+          initialPosition.latitude, initialPosition.longitude, driverIdentifier));
+    } catch (e) {
+      print('⚠️ Failed to fetch initial location: $e');
+    }
+
     _locationSub = Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.bestForNavigation,
         distanceFilter: 10,
       ),
-    ).listen((pos) {
-      add(LocationUpdated(pos.latitude, pos.longitude,driverID));
-    });
+    ).listen(
+      (pos) {
+        add(LocationUpdated(pos.latitude, pos.longitude, driverIdentifier));
+      },
+      onError: (error) {
+        print('⚠️ Location stream error: $error');
+      },
+    );
+
+    return null;
   }
 
   /// Stop location stream
@@ -57,9 +124,19 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
   /// Publish each location update to MQTT broker
   void _onLocationUpdated(
       LocationUpdated event, Emitter<MapScreenState> emit) {
-    print("Location Update : ${state.lat} _ ${state.lng}");
-    mqttService.sendLocation(event.lat, event.lng, event.driverID);
-    emit(state.copyWith(lat: event.lat, lng: event.lng));
+    final publishDetails =
+        mqttService.sendLocation(event.lat, event.lng, event.driverID);
+    if (publishDetails == null) {
+      print('⚠️ MQTT publish skipped (disconnected).');
+    }
+    emit(
+      state.copyWith(
+        lat: event.lat,
+        lng: event.lng,
+        lastPublishTime: DateTime.now(),
+        lastPublishDetails: publishDetails,
+      ),
+    );
   }
 
   @override
@@ -67,5 +144,32 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
     await _stopLocationStream();
     mqttService.disconnect();
     return super.close();
+  }
+
+  Future<String?> _resolveDriverIdentifier() async {
+    final id = await SharedPrefHelper.getUserProfileID();
+    if (id.isNotEmpty) {
+      return _sanitizeIdentifier(id);
+    }
+
+    final mobile = await SharedPrefHelper.getUserMobile();
+    if (mobile.isNotEmpty) {
+      return _sanitizeIdentifier(mobile);
+    }
+
+    final name = await SharedPrefHelper.getUserName();
+    if (name.isNotEmpty) {
+      return _sanitizeIdentifier(name);
+    }
+
+    return null;
+  }
+
+  String _sanitizeIdentifier(String raw) {
+    return raw
+        .trim()
+        .replaceAll(RegExp(r'\s+'), '_')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '')
+        .toLowerCase();
   }
 }
