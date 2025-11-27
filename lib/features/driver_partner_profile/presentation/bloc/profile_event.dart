@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import '../../domain/entities/profile_update_request.dart';
+import 'package:zye_rides/features/driver_partner_profile/presentation/helper/updateProfile_model.dart';
 
 abstract class ProfileEvent extends Equatable {
   const ProfileEvent();
@@ -9,8 +9,7 @@ abstract class ProfileEvent extends Equatable {
 }
 
 class UpdateProfileEvent extends ProfileEvent {
-  final ProfileUpdateRequest request;
-
+  final UpdateUserRequest request;
   const UpdateProfileEvent(this.request);
 
   @override

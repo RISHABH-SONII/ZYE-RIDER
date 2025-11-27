@@ -15,6 +15,8 @@ import 'package:zye_rides/core/theme/bloc/theme_state.dart';
 import 'package:zye_rides/core/theme/cubit/theme_cubit.dart';
 import 'package:zye_rides/core/utils/map_utils.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:zye_rides/features/driver_partner_profile/presentation/bloc/profile_bloc.dart';
+import 'package:zye_rides/features/driver_partner_profile/presentation/screens/driver_profile_page.dart';
 import 'package:zye_rides/features/settings/presentation/screens/settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -42,12 +44,10 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (_) => LanguageBloc()..add(LoadLanguage())),
         BlocProvider(create: (_) => ThemeBloc()..add(LoadTheme())),
         BlocProvider(create: (_) => AuthBloc()),
-        // BlocProvider<LanguageCubit>(
-        //   create: (context) => LanguageCubit()..getCurrentLanguage(),
-        // ),
-        // BlocProvider<ThemeCubit>(
-        //   create: (context) => ThemeCubit()..getCurrentTheme(),
-        // ),
+        BlocProvider(
+          create: (_) => ProfileBloc(),
+          child: const DriverProfilePage(),
+        ),
       ],
       child: const MyAppEntrance(),
     );
@@ -69,7 +69,6 @@ class MyAppEntrance extends StatelessWidget {
               darkTheme: themeState.themeData,
               themeMode: ThemeMode.light,
               locale: langState.locale,
-
               supportedLocales: const [
                 Locale('en'),
                 Locale('kn'),
@@ -77,13 +76,11 @@ class MyAppEntrance extends StatelessWidget {
                 Locale('bn'),
                 Locale('hi'),
               ],
-
               localizationsDelegates: const [
                 AppLocalizationsDelegate(),
                 ...GlobalMaterialLocalizations.delegates,
                 GlobalWidgetsLocalizations.delegate,
               ],
-
               debugShowCheckedModeBanner: false,
             );
           },
@@ -91,36 +88,36 @@ class MyAppEntrance extends StatelessWidget {
       },
     );
   }
-  
-  // @override
-  // Widget build(BuildContext context) {
-  //   return BlocBuilder<ThemeCubit, ThemeData>(
-  //     builder: (_, theme) {
-  //       return BlocBuilder<LanguageCubit, Locale>(
-  //         builder: (_, locale) {
-  //           return MaterialApp(
-  //             localizationsDelegates: const [
-  //               AppLocalizationsDelegate(),
-  //               ...GlobalMaterialLocalizations.delegates,
-  //               GlobalWidgetsLocalizations.delegate,
-  //             ],
-  //             supportedLocales: const [
-  //               Locale('en'),
-  //               Locale('kn'),
-  //               Locale('ta'),
-  //               Locale('bn'),
-  //               Locale('hi'),
-  //             ],
-  //             locale: locale,
-  //             theme: theme,
-  //             darkTheme: theme, // Force same theme for dark mode
-  //             themeMode: ThemeMode.light, // Force light mode
-  //             home: const Settings(),
-  //             routes: PageRoutes().routes(),
-  //           );
-  //         },
-  //       );
-  //     },
-  //   );
-  // }
+
+// @override
+// Widget build(BuildContext context) {
+//   return BlocBuilder<ThemeCubit, ThemeData>(
+//     builder: (_, theme) {
+//       return BlocBuilder<LanguageCubit, Locale>(
+//         builder: (_, locale) {
+//           return MaterialApp(
+//             localizationsDelegates: const [
+//               AppLocalizationsDelegate(),
+//               ...GlobalMaterialLocalizations.delegates,
+//               GlobalWidgetsLocalizations.delegate,
+//             ],
+//             supportedLocales: const [
+//               Locale('en'),
+//               Locale('kn'),
+//               Locale('ta'),
+//               Locale('bn'),
+//               Locale('hi'),
+//             ],
+//             locale: locale,
+//             theme: theme,
+//             darkTheme: theme, // Force same theme for dark mode
+//             themeMode: ThemeMode.light, // Force light mode
+//             home: const Settings(),
+//             routes: PageRoutes().routes(),
+//           );
+//         },
+//       );
+//     },
+//   );
+// }
 }
