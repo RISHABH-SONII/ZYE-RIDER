@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
 import 'package:zye_rides/core/constants/api_endpoints.dart';
@@ -13,6 +14,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<SendLoginOtp>(_sendOtp);
     on<VerifyOtp>(_verifyOtp);
     on<RegisterUser>(_registerUser);
+    on<UpdateFcmToken>(_updateFcmToken);
     on<AuthReset>((event, emit) => emit(AuthInitial()));
   }
 
@@ -106,14 +108,54 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final token = await SharedPrefHelper.getAuthToken();
       final message = await AuthRepository().registerUser(event.request, token);
       print("Register message ::: $message");
-      if(message == 'Registration successful'){
+      if (message == 'Registration successful') {
         emit(RegisterSuccess(message));
-      } else{
+      } else {
         emit(const AuthFailure('Registration failed'));
       }
     } catch (e) {
       print("Register failed message ::: ${e.toString()}");
       emit(AuthFailure(e.toString()));
+    }
+  }
+
+  Future<void> _updateFcmToken(
+      UpdateFcmToken event, Emitter<AuthState> emit) async {
+    if (event.userId == null || event.userId.isEmpty) {
+      print("⚠️ No userId found, skipping FCM registration");
+      return;
+    }
+
+    final fcmToken = await SharedPrefHelper.getFcmToken();
+    if (fcmToken == null || fcmToken.isEmpty) {
+      print('⚠️ No FCM token found, skipping registration');
+      return;
+    }
+
+    final body = jsonEncode({
+      "userId": event.userId,
+      "role": "DRIVER",
+      "fcmToken": fcmToken,
+      "platform": Platform.isAndroid ? "ANDROID" : "IOS",
+      "deviceInfo": "deviceInfo",
+      'auth': event.token.trim(),
+    });
+
+    try {
+      final response = await http.post(Uri.parse(ApiEndpoints.registerFcmToken),
+          headers: {
+            'Content-Type': 'application/json; charset=UTF-8',
+            'Authorization': 'Bearer ${event.token}',
+            'Accept-Language': 'en',
+          },
+          body: body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decodedResponse = jsonDecode(response.body);
+        print("✅ FCM token registered successfully:");
+      }
+    } catch (e) {
+      print("⚠️ Exception while registering FCM token: $e");
     }
   }
 }

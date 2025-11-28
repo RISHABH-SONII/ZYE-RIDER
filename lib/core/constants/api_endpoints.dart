@@ -8,7 +8,7 @@ class ApiEndpoints {
   static const String validateOtp = "$baseUrl/zyepartner/user/v1/verify-otp";
   static String fetchProfile(String mobileNo) => "$baseUrl/zyepartner/user/v1/phone/$mobileNo";
   // static const String validateOtp = "$baseUrl/auth/v1/user/login/otp";
-
+  static const registerFcmToken = '$baseUrl/ride/v1/cab/register/token';
   // Profile
   static const String updateProfile = "$baseUrl/zyepartner/user/v1/update";
 

@@ -42,6 +42,11 @@ class RegisterUser extends AuthEvent {
   const RegisterUser(this.request);
 }
 
+class UpdateFcmToken extends AuthEvent {
+  final String userId;
+  final String token;
+  const UpdateFcmToken(this.userId,this.token);
+}
 
 
 class AuthReset extends AuthEvent {}
