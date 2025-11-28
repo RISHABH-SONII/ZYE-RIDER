@@ -25,51 +25,6 @@ import '../../../../core/services/mqtt_service.dart';
 import '../../../../core/widgets/drawer.dart';
 import '../bloc/map_screen_event.dart';
 
-// Widget _buildProfileInfoItem(
-//   BuildContext context, {
-//   required IconData icon,
-//   required String value,
-// }) {
-//   return Expanded(
-//     child: Container(
-//       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-//       decoration: BoxDecoration(
-//         color: Colors.white,
-//         borderRadius: BorderRadius.circular(12),
-//         boxShadow: [
-//           BoxShadow(
-//             color: Colors.black.withOpacity(0.05),
-//             blurRadius: 8,
-//             offset: const Offset(0, 3),
-//           ),
-//         ],
-//       ),
-//       child: Row(
-//         children: [
-//           Icon(
-//             icon,
-//             size: 16,
-//             color: kMainColor,
-//           ),
-//           const SizedBox(width: 8),
-//           Expanded(
-//             child: Text(
-//               value,
-//               style: const TextStyle(
-//                 fontSize: 12,
-//                 fontWeight: FontWeight.w500,
-//                 color: Colors.black87,
-//               ),
-//               maxLines: 1,
-//               overflow: TextOverflow.ellipsis,
-//             ),
-//           ),
-//         ],
-//       ),
-//     ),
-//   );
-// }
-
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
 
@@ -281,8 +236,10 @@ class _AccountPageState extends State<AccountPage> {
                   children: [
                     Text(
                       isOffline
-                          ? AppLocalizations.of(context)!.offlineText ?? 'Offline'
-                          : AppLocalizations.of(context)!.onlineText ?? 'Online',
+                          ? AppLocalizations.of(context)!.offlineText ??
+                              'Offline'
+                          : AppLocalizations.of(context)!.onlineText ??
+                              'Online',
                       style: const TextStyle(
                         color: Colors.black87,
                         fontSize: 18,
@@ -306,56 +263,51 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ],
               ),
-              drawer: Account(phone: widget.phone),
+              drawer: const DrawerProvider(),
               body: Stack(
                 children: <Widget>[
-                BlocBuilder<OrderMapBloc, OrderMapState>(
-                  builder: (context, state) {
-                    if (_currentLocation == null) {
-                      return Container(
-                        color: Colors.grey.shade200,
-                        alignment: Alignment.center,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            CircularProgressIndicator(),
-                            SizedBox(height: 12),
-                            Text(
-                              'Fetching your location…',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.black54,
+                  _currentLocation == null
+                      ? Container(
+                          color: Colors.grey.shade200,
+                          alignment: Alignment.center,
+                          child: const Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CircularProgressIndicator(),
+                              SizedBox(height: 12),
+                              Text(
+                                'Fetching your location…',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.black54,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                    return GoogleMap(
-                      zoomControlsEnabled: false,
-                      mapType: MapType.normal,
-                      initialCameraPosition: _initialCameraPosition,
-                      markers: _markers,
-                      style: mapStyle,
-                      onMapCreated: (GoogleMapController controller) async {
-                        if (!_mapController.isCompleted) {
-                          _mapController.complete(controller);
-                        }
-                        mapStyleController = controller;
-                        controller.animateCamera(
-                          CameraUpdate.newCameraPosition(
-                            CameraPosition(
-                              target: _currentLocation!,
-                              zoom: 17,
-                            ),
+                            ],
                           ),
-                        );
-                      },
-                      myLocationEnabled: true,
-                      myLocationButtonEnabled: false,
-                    );
-                  },
-                ),
+                        )
+                      : GoogleMap(
+                          zoomControlsEnabled: false,
+                          mapType: MapType.normal,
+                          initialCameraPosition: _initialCameraPosition,
+                          markers: _markers,
+                          style: mapStyle,
+                          onMapCreated: (GoogleMapController controller) async {
+                            if (!_mapController.isCompleted) {
+                              _mapController.complete(controller);
+                            }
+                            mapStyleController = controller;
+                            controller.animateCamera(
+                              CameraUpdate.newCameraPosition(
+                                CameraPosition(
+                                  target: _currentLocation!,
+                                  zoom: 17,
+                                ),
+                              ),
+                            );
+                          },
+                          myLocationEnabled: true,
+                          myLocationButtonEnabled: false,
+                        ),
 
                   // Location Button
                   Positioned(
@@ -405,8 +357,8 @@ class _AccountPageState extends State<AccountPage> {
                       backgroundColor: kMainColor,
                       foregroundColor: Colors.white,
                       elevation: 2,
-                      icon:
-                          const Icon(Icons.list_alt_rounded, color: Colors.white),
+                      icon: const Icon(Icons.list_alt_rounded,
+                          color: Colors.white),
                       label: const Text('New Rides',
                           style: TextStyle(fontWeight: FontWeight.bold)),
                     )
@@ -453,7 +405,7 @@ class _AccountPageState extends State<AccountPage> {
               Icon(icon, size: 16),
               const SizedBox(width: 6),
             ] else ...[
-              SizedBox(
+              const SizedBox(
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(
