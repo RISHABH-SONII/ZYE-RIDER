@@ -1382,6 +1382,7 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
         listener: (context, state) async {
           if (state is ProfileUpdateSuccess) {
             final existingId = await SharedPrefHelper.getUserProfileID();
+            final existingVehicleId = await SharedPrefHelper.getVehicleId();
             // Save to local storage as well
             SharedPrefHelper.saveUserProfile(
               name: _nameController.text.trim(),
@@ -1395,6 +1396,7 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
               address: '',
               state: '',
               profileId: existingId,
+              vehicleId: existingVehicleId,
             );
 
             ScaffoldMessenger.of(context).showSnackBar(

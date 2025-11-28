@@ -10,6 +10,7 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
   final MqttService mqttService;
   StreamSubscription<Position>? _locationSub;
   String? _driverIdentifier;
+  String? _driverVehicleId;
 
   MapScreenBloc({
     required this.mqttService,
@@ -38,6 +39,8 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
       }
 
       _driverIdentifier = driverIdentifier;
+      _driverVehicleId = await _resolveVehicleId();
+
       final connected = await mqttService.connect(driverIdentifier);
       if (!connected) {
         emit(state.copyWith(
@@ -46,7 +49,8 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         ));
         return;
       }
-      final locationError = await _startLocationStream(driverIdentifier);
+      final locationError =
+          await _startLocationStream(driverIdentifier, _driverVehicleId!);
       if (locationError != null) {
         mqttService.disconnect();
         emit(state.copyWith(
@@ -60,12 +64,14 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
       await _stopLocationStream();
       mqttService.disconnect();
       _driverIdentifier = null;
+      _driverVehicleId = null;
       emit(state.copyWith(isOnline: false, isProcessing: false));
     }
   }
 
   /// Start streaming location updates
-  Future<String?> _startLocationStream(String driverIdentifier) async {
+  Future<String?> _startLocationStream(
+      String driverIdentifier, String vehicleId) async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
       print('⚠️ Location services are disabled.');
@@ -93,7 +99,12 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         desiredAccuracy: LocationAccuracy.best,
       );
       add(LocationUpdated(
-          initialPosition.latitude, initialPosition.longitude, driverIdentifier));
+        initialPosition.latitude,
+        initialPosition.longitude,
+        driverIdentifier,
+        vehicleId,
+        initialPosition.timestamp ?? DateTime.now(),
+      ));
     } catch (e) {
       print('⚠️ Failed to fetch initial location: $e');
     }
@@ -105,7 +116,13 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
       ),
     ).listen(
       (pos) {
-        add(LocationUpdated(pos.latitude, pos.longitude, driverIdentifier));
+        add(LocationUpdated(
+          pos.latitude,
+          pos.longitude,
+          driverIdentifier,
+          vehicleId,
+          pos.timestamp ?? DateTime.now(),
+        ));
       },
       onError: (error) {
         print('⚠️ Location stream error: $error');
@@ -124,8 +141,13 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
   /// Publish each location update to MQTT broker
   void _onLocationUpdated(
       LocationUpdated event, Emitter<MapScreenState> emit) {
-    final publishDetails =
-        mqttService.sendLocation(event.lat, event.lng, event.driverID);
+    final publishDetails = mqttService.sendLocation(
+      event.lat,
+      event.lng,
+      event.driverID,
+      vehicleId: event.vehicleId,
+      timestamp: event.timestamp,
+    );
     if (publishDetails == null) {
       print('⚠️ MQTT publish skipped (disconnected).');
     }
@@ -171,5 +193,12 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         .replaceAll(RegExp(r'\s+'), '_')
         .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '')
         .toLowerCase();
+  }
+  Future<String> _resolveVehicleId() async {
+    final storedVehicleId = await SharedPrefHelper.getVehicleId();
+    if (storedVehicleId.isNotEmpty) {
+      return storedVehicleId;
+    }
+    return '';
   }
 }

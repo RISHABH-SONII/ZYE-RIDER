@@ -28,6 +28,25 @@ class DrawerProviderState extends State<DrawerProvider> {
     _loadUserProfile();
   }
 
+  String _extractVehicleId(dynamic user) {
+    try {
+      final vehicles = user?['vehicles'];
+      if (vehicles is List && vehicles.isNotEmpty) {
+        final first = vehicles.first;
+        if (first is Map<String, dynamic>) {
+          return (first['vehicleId'] ??
+                  first['id'] ??
+                  first['vehicle_id'] ??
+                  '')
+              .toString();
+        }
+      }
+    } catch (e) {
+      print('⚠️ Unable to parse vehicleId from drawer profile: $e');
+    }
+    return '';
+  }
+
   Future<void> _loadUserProfile() async {
     try {
       bool hasProfile = await SharedPrefHelper.hasUserProfile();
@@ -78,7 +97,8 @@ class DrawerProviderState extends State<DrawerProvider> {
           city: user["city"] ?? "",
           state: user["state"] ?? "",
           country: user["country"] ?? "",
-          profileId: user['id'] ?? "",
+          profileId: user['id']?.toString() ?? "",
+          vehicleId: _extractVehicleId(user),
         );
 
         print("userData ::: $user");

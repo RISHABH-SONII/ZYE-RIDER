@@ -26,6 +26,7 @@ class OtpScreen extends StatefulWidget {
 }
 
 class _OtpScreenState extends State<OtpScreen> {
+  late AuthBloc authBloc;
   final List<TextEditingController> _controllers =
       List.generate(6, (index) => TextEditingController());
 
@@ -44,6 +45,7 @@ class _OtpScreenState extends State<OtpScreen> {
     super.initState();
     _startResendCooldown();
     _startListeningForOtp();
+    authBloc = context.read<AuthBloc>();
   }
 
   void _startResendCooldown([int seconds = 30]) {
@@ -159,16 +161,38 @@ class _OtpScreenState extends State<OtpScreen> {
           city: user["city"] ?? "",
           state: user["state"] ?? "",
           country: user["country"] ?? "",
-          profileId: user['id'] ?? "",
+          profileId: user['id']?.toString() ?? "",
+          vehicleId: _extractVehicleId(user),
         );
         final savedId = await SharedPrefHelper.getUserProfileID();
+        final fcmToken = await SharedPrefHelper.getFcmToken();
         print('✅ Prefetched driver ID: $savedId');
+        authBloc.add(UpdateFcmToken(user['id'],fcmToken!));
       } else {
         print('⚠️ Prefetch profile failed: ${response.body}');
       }
     } catch (e) {
       print('❌ Prefetch profile error: $e');
     }
+  }
+
+  String _extractVehicleId(dynamic user) {
+    try {
+      final vehicles = user?['vehicles'];
+      if (vehicles is List && vehicles.isNotEmpty) {
+        final first = vehicles.first;
+        if (first is Map<String, dynamic>) {
+          return (first['vehicleId'] ??
+                  first['id'] ??
+                  first['vehicle_id'] ??
+                  '')
+              .toString();
+        }
+      }
+    } catch (e) {
+      print('⚠️ Unable to parse vehicleId: $e');
+    }
+    return '';
   }
   @override
   Widget build(BuildContext context) {
@@ -370,7 +394,7 @@ class _OtpScreenState extends State<OtpScreen> {
                                       });
                                       return;
                                     }
-                                    context.read<AuthBloc>().add(VerifyOtp(
+                                    authBloc.add(VerifyOtp(
                                           phone: widget.phone ?? "",
                                           otp: otp,
                                           role: 'DRIVER',

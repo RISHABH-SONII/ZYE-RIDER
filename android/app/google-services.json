@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "559202930852",
+    "project_id": "zye-riderapp-notification",
+    "storage_bucket": "zye-riderapp-notification.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:559202930852:android:9471fa56bad7ac486a9631",
+        "android_client_info": {
+          "package_name": "com.hyperdock.zye_rides"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAfrR948on_OnofzGdWdwH4XfcU8CFv6gU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

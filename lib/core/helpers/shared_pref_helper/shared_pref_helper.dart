@@ -15,7 +15,9 @@ class SharedPrefHelper {
   static const String keySelectedMenuIndex = 'selected_menu_index';
   static const String keyAuthToken = 'token';
   static const String id = 'id';
+  static const String keyVehicleId = 'vehicle_id';
   static const String mobile = 'mobile';
+  static const String keyFcmToken = "fcm_token";
 
 
   static Future<bool> saveSelectedMenuIndex(int index) async {
@@ -38,6 +40,25 @@ class SharedPrefHelper {
       return 0;
     }
   }
+  static Future<void> saveFcmToken(String token) async {
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString(keyFcmToken, token);
+
+  }
+
+
+
+  static Future<String?> getFcmToken() async {
+
+    final prefs = await SharedPreferences.getInstance();
+
+    return prefs.getString(keyFcmToken);
+
+  }
+
+
   /// Save user profile data to local storage
   static Future<bool> saveUserProfile({
     required String name,
@@ -51,6 +72,7 @@ class SharedPrefHelper {
     required String state,
     required String country,
     required String profileId,
+    required String vehicleId,
   }) async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -66,7 +88,9 @@ class SharedPrefHelper {
       await prefs.setString(userState, state);
       await prefs.setString(userCountry, country);
       await prefs.setString(id, profileId);
-      await prefs.setString(keyRegistrationDate, DateTime.now().toIso8601String());
+      await prefs.setString(keyVehicleId, vehicleId);
+      await prefs.setString(
+          keyRegistrationDate, DateTime.now().toIso8601String());
 
       return true;
     } catch (e) {
@@ -92,7 +116,8 @@ class SharedPrefHelper {
         userState: prefs.getString(userState) ?? '',
         userCountry: prefs.getString(userCountry) ?? '',
         keyRegistrationDate: prefs.getString(keyRegistrationDate) ?? '',
-        id: prefs.getString(id) ?? ""
+        id: prefs.getString(id) ?? "",
+        keyVehicleId: prefs.getString(keyVehicleId) ?? '',
       };
     } catch (e) {
       print('Error getting user profile: $e');
@@ -117,6 +142,16 @@ class SharedPrefHelper {
       return prefs.getString(id) ?? "";
     } catch (e) {
       print('Error getUserProfileID $e');
+      return "";
+    }
+  }
+
+  static Future<String> getVehicleId() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      return prefs.getString(keyVehicleId) ?? "";
+    } catch (e) {
+      print('Error getVehicleId $e');
       return "";
     }
   }
@@ -167,6 +202,7 @@ class SharedPrefHelper {
       await prefs.remove(keyRegistrationDate);
       await prefs.remove(keyAuthToken);
       await prefs.remove(id);
+      await prefs.remove(keyVehicleId);
       return true;
     } catch (e) {
       print('Error clearing user profile: $e');

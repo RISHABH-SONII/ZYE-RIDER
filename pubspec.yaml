@@ -31,6 +31,9 @@ dependencies:
   mqtt_client: ^9.7.0 # Or the latest version
   go_router: ^16.1.0
   otp_autofill: ^4.1.0
+  firebase_core: ^4.2.0
+  firebase_messaging: ^16.0.3
+  flutter_local_notifications: ^19.5.0
 
 dev_dependencies:
   flutter_test:

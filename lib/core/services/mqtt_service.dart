@@ -113,11 +113,13 @@
 // }
 
 import 'dart:async';
+import 'dart:convert';
+
 import 'package:mqtt_client/mqtt_client.dart';
 import 'package:mqtt_client/mqtt_server_client.dart';
 
 class MqttService {
-  static const String _brokerHost = 'broker.emqx.io';
+  static const String _brokerHost = '139.5.190.213';
   static const int _brokerPort = 1883;
   static const String _baseClientId = 'driver-app-client';
   static const String _topicPrefix = 'zye/location/driver';
@@ -197,13 +199,28 @@ class MqttService {
   }
 
   // 🔹 Send location payload to topic (returns info string)
-  String? sendLocation(double lat, double lng, String driverId) {
+  String? sendLocation(
+    double lat,
+    double lng,
+    String driverId, {
+    required String vehicleId,
+    DateTime? timestamp,
+  }) {
     if (!_isConnected) {
       print('⚠️ Cannot send, MQTT not connected');
       return null;
     }
     final topic = topicForDriver(driverId);
-    final payload = '{"driverId": "$driverId", "lat": $lat, "lng": $lng}';
+    final ts = ((timestamp ?? DateTime.now())
+            .millisecondsSinceEpoch ~/ 1000)
+        .toString();
+    final payload = jsonEncode({
+      "driverId": driverId,
+      "vehicleId": vehicleId,
+      "latitude": lat,
+      "longitude": lng,
+      "timestamp": ts,
+    });
     final builder = MqttClientPayloadBuilder()..addString(payload);
     _client!.publishMessage(
       topic,
@@ -215,7 +232,7 @@ class MqttService {
     final logMessage =
         '📡 Sent to $topic via $clientId :: $payload';
     print(logMessage);
-    return 'Topic: $topic\nClient: $clientId\nLat: ${lat.toStringAsFixed(6)}, Lng: ${lng.toStringAsFixed(6)}';
+    return 'Topic: $topic\nClient: $clientId\nVehicle: $vehicleId\nLat: ${lat.toStringAsFixed(6)}, Lng: ${lng.toStringAsFixed(6)}\nTimestamp: $ts';
   }
 
   // 🔹 Handle incoming messages
