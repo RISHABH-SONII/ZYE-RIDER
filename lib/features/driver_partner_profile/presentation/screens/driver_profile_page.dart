@@ -1379,8 +1379,9 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
         ),
       ),
       body: BlocConsumer<ProfileBloc, ProfileState>(
-        listener: (context, state) {
+        listener: (context, state) async {
           if (state is ProfileUpdateSuccess) {
+            final existingId = await SharedPrefHelper.getUserProfileID();
             // Save to local storage as well
             SharedPrefHelper.saveUserProfile(
               name: _nameController.text.trim(),
@@ -1393,7 +1394,7 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
               city: '',
               address: '',
               state: '',
-              id: "",
+              profileId: existingId,
             );
 
             ScaffoldMessenger.of(context).showSnackBar(

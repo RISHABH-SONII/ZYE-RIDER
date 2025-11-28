@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_state.dart';
+import 'package:http/http.dart' as http;
+import 'package:zye_rides/core/constants/api_endpoints.dart';
+import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 
 import '../bloc/auth_event.dart';
 
@@ -108,6 +112,64 @@ class _OtpScreenState extends State<OtpScreen> {
 
   String get _otp => _controllers.map((c) => c.text).join();
 
+  Future<void> _prefetchDriverProfile() async {
+    try {
+      final cachedId = await SharedPrefHelper.getUserProfileID();
+      if (cachedId.isNotEmpty) {
+        print('🔁 Driver ID already cached: $cachedId');
+        return;
+      }
+
+      final token = await SharedPrefHelper.getAuthToken();
+      if (token == null || token.isEmpty) {
+        print('⚠️ No auth token available, cannot prefetch profile.');
+        return;
+      }
+
+      final mobile = widget.phone?.isNotEmpty == true
+          ? widget.phone!
+          : await SharedPrefHelper.getUserMobile();
+      if (mobile.isEmpty) {
+        print('⚠️ No phone number available to fetch profile.');
+        return;
+      }
+
+      final response = await http.get(
+        Uri.parse(ApiEndpoints.fetchProfile(mobile)),
+        headers: {
+          "Authorization": "Bearer $token",
+          "accept": "application/json",
+        },
+      );
+
+      print('👤 Prefetch profile status: ${response.statusCode}');
+      print('👤 Prefetch profile body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final user = data;
+        await SharedPrefHelper.saveUserProfile(
+          name: user["name"] ?? "",
+          phone: user["phoneNumber"] ?? "",
+          email: user["email"] ?? "",
+          vehicleType: user["vehicleType"] ?? "",
+          gender: user["gender"] ?? "",
+          dob: user["dateOfBirth"] ?? "",
+          address: user["detailedAddress"] ?? "",
+          city: user["city"] ?? "",
+          state: user["state"] ?? "",
+          country: user["country"] ?? "",
+          profileId: user['id'] ?? "",
+        );
+        final savedId = await SharedPrefHelper.getUserProfileID();
+        print('✅ Prefetched driver ID: $savedId');
+      } else {
+        print('⚠️ Prefetch profile failed: ${response.body}');
+      }
+    } catch (e) {
+      print('❌ Prefetch profile error: $e');
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -130,7 +192,7 @@ class _OtpScreenState extends State<OtpScreen> {
         ),
       ),
       body: BlocConsumer<AuthBloc, AuthState>(
-        listener: (context, state) {
+        listener: (context, state) async {
           if (state is AuthLoading) {
             ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text("Verifying OTP...")));
@@ -141,10 +203,14 @@ class _OtpScreenState extends State<OtpScreen> {
             });
           }
           if (state is OtpVerifiedSuccess) {
+            await _prefetchDriverProfile();
             if (state.isNewUser) {
-              context.push("/login/registration");
+              context.push("/login/registration",
+                  extra: {"mobile": widget.phone ?? ""});
             } else {
-              context.go("/account");
+              context.go("/account",extra: {
+                "mobile": widget.phone ?? ""
+              });
             }
           }
         },

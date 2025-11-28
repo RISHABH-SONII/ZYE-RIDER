@@ -151,7 +151,7 @@ class MqttService {
 
     final clientId = '$_baseClientId-$driverKey';
     _currentClientId = clientId;
-    _currentAckTopic = '${topicForDriver(driverKey)}/ack';
+    _currentAckTopic = '${topicForDriver(driverKey)}';
     _client = MqttServerClient.withPort(
       _brokerHost,
       clientId,

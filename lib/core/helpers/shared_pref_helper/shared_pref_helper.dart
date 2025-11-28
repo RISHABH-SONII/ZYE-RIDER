@@ -50,7 +50,7 @@ class SharedPrefHelper {
     required String city,
     required String state,
     required String country,
-    required String id,
+    required String profileId,
   }) async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -65,7 +65,7 @@ class SharedPrefHelper {
       await prefs.setString(userCity, city);
       await prefs.setString(userState, state);
       await prefs.setString(userCountry, country);
-      await prefs.setString(id, id);
+      await prefs.setString(id, profileId);
       await prefs.setString(keyRegistrationDate, DateTime.now().toIso8601String());
 
       return true;
