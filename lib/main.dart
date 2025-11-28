@@ -8,35 +8,33 @@ import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/localization/bloc/language_bloc.dart';
 import 'package:zye_rides/core/localization/bloc/language_event.dart';
 import 'package:zye_rides/core/localization/bloc/language_state.dart';
-import 'package:zye_rides/core/localization/cubit/language_cubit.dart';
+import 'package:zye_rides/core/services/mqtt_service.dart';
 import 'package:zye_rides/core/theme/bloc/theme_bloc.dart';
 import 'package:zye_rides/core/theme/bloc/theme_event.dart';
 import 'package:zye_rides/core/theme/bloc/theme_state.dart';
-import 'package:zye_rides/core/theme/cubit/theme_cubit.dart';
 import 'package:zye_rides/core/utils/map_utils.dart';
+import 'package:zye_rides/features/account/presentation/bloc/map_screen_bloc.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:zye_rides/features/driver_partner_profile/presentation/bloc/profile_bloc.dart';
-import 'package:zye_rides/features/driver_partner_profile/presentation/screens/driver_profile_page.dart';
-import 'package:zye_rides/features/settings/presentation/screens/settings_page.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_phoenix/flutter_phoenix.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   MapUtils.getMarkerPic();
-  runApp(Phoenix(child: const MyApp()));
   SystemChrome.setPreferredOrientations(
       [DeviceOrientation.portraitDown, DeviceOrientation.portraitUp]);
+  runApp(Phoenix(child: const MyApp()));
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
@@ -46,7 +44,9 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (_) => AuthBloc()),
         BlocProvider(
           create: (_) => ProfileBloc(),
-          child: const DriverProfilePage(),
+        ),
+        BlocProvider(
+          create: (_) => MapScreenBloc(mqttService: MqttService()),
         ),
       ],
       child: const MyAppEntrance(),

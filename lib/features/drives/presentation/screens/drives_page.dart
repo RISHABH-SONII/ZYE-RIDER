@@ -451,6 +451,8 @@ import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 
+import '../../../../core/widgets/drawer.dart';
+
 class DrivesPage extends StatefulWidget {
   const DrivesPage({super.key});
 
@@ -459,11 +461,26 @@ class DrivesPage extends StatefulWidget {
 }
 
 class _DrivesPageState extends State<DrivesPage> {
+  String? token;
+
   @override
-  void initState() async {
+  void initState() {
     super.initState();
-    final token = SharedPrefHelper.getAuthToken();
-    print("Auth token ::: ${token}");
+    _loadToken();
+    print("Auth token ::: $token");
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+    token = null;
+  }
+
+  Future<void> _loadToken() async {
+    final savedToken = await SharedPrefHelper.getAuthToken();
+    setState(() {
+      token = savedToken;
+    });
   }
 
   @override
@@ -482,7 +499,7 @@ class _DrivesPageState extends State<DrivesPage> {
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          drawer: const Account(),
+          drawer: const DrawerProvider(),
           appBar: AppBar(
             elevation: 0,
             backgroundColor: Colors.white,

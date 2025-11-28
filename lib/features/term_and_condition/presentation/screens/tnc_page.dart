@@ -1,15 +1,34 @@
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
+import 'package:zye_rides/core/widgets/drawer.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:flutter/material.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 
-class TncPage extends StatelessWidget {
+class TncPage extends StatefulWidget {
+
   const TncPage({super.key});
+
+  @override
+  State<TncPage> createState() => _TncPageState();
+}
+
+class _TncPageState extends State<TncPage> {
+
+  @override
+  void initState () {
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const Account(),
+      drawer: const DrawerProvider(),
       appBar: AppBar(
         titleSpacing: 0.0,
         title:

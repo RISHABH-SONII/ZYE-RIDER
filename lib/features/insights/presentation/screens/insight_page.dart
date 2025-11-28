@@ -200,8 +200,10 @@
 // }
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
+import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'package:zye_rides/core/theme/colors.dart';
 import 'package:zye_rides/core/theme/style.dart';
+import 'package:zye_rides/core/widgets/drawer.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:flutter/material.dart';
@@ -233,7 +235,7 @@ class _InsightPageState extends State<InsightPage> {
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          drawer: const Account(),
+          drawer: const DrawerProvider(),
           appBar: AppBar(
             elevation: 0,
             backgroundColor: Colors.white,

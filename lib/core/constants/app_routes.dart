@@ -56,8 +56,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: "registration",
           builder: (context, state) {
-            final data = state.extra as Map<String, dynamic>;
-            return ContactDetailsScreen(mobileNo: data["mobile"] ?? "");
+            return const ContactDetailsScreen();
           },
         ),
         GoRoute(
@@ -85,20 +84,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: "/account",
-      builder: (context, state) {
-        final data = (state.extra as Map<String, dynamic>?) ?? {};
-        return FutureBuilder<String?>(
-          future: SharedPrefHelper.getUserMobile(), // returns Future<String?>
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final phone = data["mobile"] ?? snapshot.data ?? "";
-
-            return AccountPageState(phone: phone);
-          },
-        );
-      },
+      builder: (_, __) => const AccountPage(),
     ),
 
     GoRoute(

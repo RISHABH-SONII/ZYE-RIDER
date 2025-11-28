@@ -1,17 +1,14 @@
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/config/app_config.dart';
-import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/theme/colors.dart';
 import 'package:zye_rides/core/theme/style.dart';
 import 'package:zye_rides/core/localization/bloc/language_bloc.dart';
 import 'package:zye_rides/core/localization/bloc/language_event.dart';
 import 'package:zye_rides/core/localization/bloc/language_state.dart';
-import 'package:zye_rides/core/localization/cubit/language_cubit.dart';
 import 'package:zye_rides/core/theme/bloc/theme_bloc.dart';
 import 'package:zye_rides/core/theme/bloc/theme_event.dart';
-import 'package:zye_rides/core/theme/cubit/theme_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -31,8 +28,6 @@ class Settings extends StatefulWidget {
 }
 
 class SettingsState extends State<Settings> {
-  // late LanguageCubit _languageCubit;
-  // late ThemeCubit _themeCubit;
   late LanguageBloc _languageBloc;
   late ThemeBloc _themeBloc;
   String? selectedLocal;
@@ -40,11 +35,8 @@ class SettingsState extends State<Settings> {
 
   @override
   void initState() {
-    // _languageCubit = BlocProvider.of<LanguageCubit>(context);
-    // _themeCubit = BlocProvider.of<ThemeCubit>(context);
     _languageBloc = context.read<LanguageBloc>();
     _themeBloc = context.read<ThemeBloc>();
-    // selectedTheme = _themeCubit.isDark ? 'Dark Mode' : 'Light Mode';
     selectedTheme = _themeBloc.state.isDark ? 'Dark Mode' : 'Light Mode';
     _checkForBuyNow();
     super.initState();

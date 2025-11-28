@@ -634,9 +634,8 @@ import 'package:flutter/services.dart';
 import 'package:zye_rides/features/auth/presentation/service/register_model.dart';
 
 class ContactDetailsScreen extends StatefulWidget {
-  final String mobileNo;
 
-  const ContactDetailsScreen({super.key, required this.mobileNo});
+  const ContactDetailsScreen({super.key});
 
   @override
   State<ContactDetailsScreen> createState() => _ContactDetailsScreenState();
@@ -645,10 +644,6 @@ class ContactDetailsScreen extends StatefulWidget {
 class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
   @override
   Widget build(BuildContext context) {
-    // // Get the mobile number from route arguments
-    // final String mobileNumber =
-    //     GoRouterState.of(context).extra as String?  ?? '';
-
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
@@ -676,16 +671,14 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
         beginOffset: const Offset(0, 0.3),
         endOffset: const Offset(0, 0),
         slideCurve: Curves.easeOutQuint,
-        child: RegisterForm(mobileNumber: widget.mobileNo),
+        child: const RegisterForm(),
       ),
     );
   }
 }
 
 class RegisterForm extends StatefulWidget {
-  final String mobileNumber;
-
-  const RegisterForm({super.key, required this.mobileNumber});
+  const RegisterForm({super.key});
 
   @override
   RegisterFormState createState() => RegisterFormState();
@@ -722,9 +715,7 @@ class RegisterFormState extends State<RegisterForm> {
   void initState() {
     super.initState();
     _selectedVehicleType = null;
-
-    // Populate phone field with received mobile number
-    _phoneController.text = widget.mobileNumber;
+    _loadPhoneNumber();
   }
 
   @override
@@ -742,6 +733,12 @@ class RegisterFormState extends State<RegisterForm> {
     super.dispose();
   }
 
+  Future<void> _loadPhoneNumber() async {
+    final savedPhone = await SharedPrefHelper.getUserMobile();
+    setState(() {
+      _phoneController.text = savedPhone;
+    });
+  }
   // File tracking - store both file names and File objects
   final Map<String, String?> _fileNames = {
     'photo': null,

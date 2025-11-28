@@ -142,12 +142,9 @@ class _OtpScreenState extends State<OtpScreen> {
           }
           if (state is OtpVerifiedSuccess) {
             if (state.isNewUser) {
-              context.push("/login/registration",
-                  extra: {"mobile": widget.phone ?? ""});
+              context.push("/login/registration");
             } else {
-              context.go("/account",extra: {
-                "mobile": widget.phone ?? ""
-              });
+              context.go("/account");
             }
           }
         },

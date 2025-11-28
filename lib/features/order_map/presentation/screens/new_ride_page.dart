@@ -388,19 +388,14 @@
 //     );
 //   }
 // }
-import 'dart:async';
-import 'dart:io';
 
+import 'dart:async';
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/theme/colors.dart';
-import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
-import 'package:zye_rides/features/order_map/presentation/bloc/order_map_bloc.dart';
-import 'package:zye_rides/features/order_map/presentation/bloc/order_map_state.dart';
-import 'package:zye_rides/core/constants/app_routes.dart';
+import 'package:zye_rides/core/widgets/drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:geolocator/geolocator.dart';
@@ -411,10 +406,7 @@ class NewRidePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<OrderMapBloc>(
-      create: (context) => OrderMapBloc()..loadMap(),
-      child: const NewDeliveryBody(),
-    );
+    return const NewDeliveryBody();
   }
 }
 
@@ -500,14 +492,13 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
   ];
 
   @override
-  void initState() {
+  void initState() async {
     rootBundle.loadString('images/map_style.txt').then((string) {
       mapStyle = string;
     });
     super.initState();
     _initializeLocationTracking();
     MapUtils.getMarkerPic();
-
     // Add listener to page controller to update markers when page changes
     _pageController.addListener(() {
       if (_pageController.page != null &&
@@ -678,7 +669,7 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
       endOffset: const Offset(0, 0),
       slideCurve: Curves.easeOutQuint,
       child: Scaffold(
-        drawer: const Account(),
+        drawer: DrawerProvider(),
         appBar: AppBar(
           elevation: 0,
           backgroundColor: kVeryLightPurple.withOpacity(0.8),
@@ -729,24 +720,20 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
         body: Stack(
           children: [
             // Google Map
-            BlocBuilder<OrderMapBloc, OrderMapState>(
-              builder: (context, state) {
-                return GoogleMap(
-                  zoomControlsEnabled: false,
-                  myLocationEnabled: true,
-                  myLocationButtonEnabled: false,
-                  polylines: state.polylines,
-                  mapType: MapType.normal,
-                  initialCameraPosition: _initialCameraPosition,
-                  markers: _markers,
-                  style: mapStyle,
-                  onMapCreated: (GoogleMapController controller) async {
-                    _mapController.complete(controller);
-                    mapStyleController = controller;
-                    _updateMapMarkers();
-                    _animateToCurrentLocation();
-                  },
-                );
+            GoogleMap(
+              zoomControlsEnabled: false,
+              myLocationEnabled: true,
+              myLocationButtonEnabled: false,
+              // polylines: state.polylines,
+              mapType: MapType.normal,
+              initialCameraPosition: _initialCameraPosition,
+              markers: _markers,
+              style: mapStyle,
+              onMapCreated: (GoogleMapController controller) async {
+                _mapController.complete(controller);
+                mapStyleController = controller;
+                _updateMapMarkers();
+                _animateToCurrentLocation();
               },
             ),
 

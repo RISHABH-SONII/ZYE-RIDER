@@ -1,30 +1,30 @@
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
+import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'package:zye_rides/core/theme/colors.dart';
+import 'package:zye_rides/core/widgets/drawer.dart';
 import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:flutter/material.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 
 class SupportPage extends StatefulWidget {
   static const String id = 'support_page';
-  final String? number;
 
-  const SupportPage({super.key, this.number});
+  const SupportPage({super.key});
 
   @override
   State<SupportPage> createState() => _SupportPageState();
 }
 
 class _SupportPageState extends State<SupportPage> {
-  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController(text: '+91 9848525865');
   final TextEditingController _messageController = TextEditingController();
   bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
-    _phoneController.text = widget.number ?? '+91 9848525865';
   }
 
   @override
@@ -50,7 +50,7 @@ class _SupportPageState extends State<SupportPage> {
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          drawer: const Account(),
+          drawer: const DrawerProvider(),
           appBar: AppBar(
             elevation: 0,
             backgroundColor: Colors.white,

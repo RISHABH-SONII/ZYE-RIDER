@@ -458,20 +458,16 @@
 //         ));
 //   }
 // }
-import 'dart:async';
 
+import 'dart:async';
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/theme/colors.dart';
-import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
-import 'package:zye_rides/features/order_map/presentation/bloc/order_map_bloc.dart';
-import 'package:zye_rides/features/order_map/presentation/bloc/order_map_state.dart';
-import 'package:zye_rides/core/constants/app_routes.dart';
+import 'package:zye_rides/core/widgets/drawer.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/utils/map_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -489,10 +485,7 @@ class OnWayPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<OrderMapBloc>(
-      create: (context) => OrderMapBloc()..loadMap(),
-      child: const OnWayBody(),
-    );
+    return const OnWayBody();
   }
 }
 
@@ -511,13 +504,18 @@ class OnWayBodyState extends State<OnWayBody> {
   LatLng? _currentLocation;
 
   @override
-  void initState() {
+  void initState() async {
     rootBundle.loadString('images/map_style.txt').then((string) {
       mapStyle = string;
     });
     super.initState();
     _getCurrentLocation();
     MapUtils.getMarkerPic();
+  }
+
+  @override
+  void dispose() async {
+    super.dispose();
   }
 
   Future<void> _getCurrentLocation() async {
@@ -564,7 +562,7 @@ class OnWayBodyState extends State<OnWayBody> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kBackgroundLight,
-      drawer: const Account(),
+      drawer: const DrawerProvider(),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(70.0),
         child: AppBar(
@@ -637,56 +635,52 @@ class OnWayBodyState extends State<OnWayBody> {
             Column(
               children: <Widget>[
                 Expanded(
-                  child: BlocBuilder<OrderMapBloc, OrderMapState>(
-                    builder: (context, state) {
-                      return _initialCameraPosition == null
-                          ? Center(
-                              child: CircularProgressIndicator(
-                                valueColor:
-                                    AlwaysStoppedAnimation<Color>(kAccentColor),
-                              ),
-                            )
-                          : ClipRRect(
-                              borderRadius: const BorderRadius.only(
-                                bottomLeft: Radius.circular(20),
-                                bottomRight: Radius.circular(20),
-                              ),
-                              child: GoogleMap(
-                                zoomControlsEnabled: false,
-                                polylines: state.polylines,
-                                mapType: MapType.normal,
-                                initialCameraPosition: _initialCameraPosition!,
-                                markers: _markers,
-                                style: mapStyle,
-                                onMapCreated:
-                                    (GoogleMapController controller) async {
-                                  _mapController.complete(controller);
-                                  mapStyleController = controller;
-                                  setState(() {
-                                    _markers.add(
-                                      Marker(
-                                        markerId: const MarkerId('mark1'),
-                                        position: const LatLng(
-                                            37.42796133580664,
-                                            -122.085749655962),
-                                        icon: markerss.first,
-                                      ),
-                                    );
-                                    _markers.add(
-                                      Marker(
-                                        markerId: const MarkerId('mark2'),
-                                        position: const LatLng(
-                                            37.42496133180663,
-                                            -122.081743655960),
-                                        icon: markerss[1],
-                                      ),
-                                    );
-                                  });
-                                },
-                              ),
-                            );
-                    },
-                  ),
+                  child: _initialCameraPosition == null
+                      ? Center(
+                          child: CircularProgressIndicator(
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(kAccentColor),
+                          ),
+                        )
+                      : ClipRRect(
+                          borderRadius: const BorderRadius.only(
+                            bottomLeft: Radius.circular(20),
+                            bottomRight: Radius.circular(20),
+                          ),
+                          child: GoogleMap(
+                            zoomControlsEnabled: false,
+                            // polylines: state.polylines,
+                            mapType: MapType.normal,
+                            initialCameraPosition: _initialCameraPosition!,
+                            markers: _markers,
+                            style: mapStyle,
+                            onMapCreated:
+                                (GoogleMapController controller) async {
+                              _mapController.complete(controller);
+                              mapStyleController = controller;
+                              setState(() {
+                                _markers.add(
+                                  Marker(
+                                    markerId: const MarkerId('mark1'),
+                                    position: const LatLng(
+                                        37.42796133580664,
+                                        -122.085749655962),
+                                    icon: markerss.first,
+                                  ),
+                                );
+                                _markers.add(
+                                  Marker(
+                                    markerId: const MarkerId('mark2'),
+                                    position: const LatLng(
+                                        37.42496133180663,
+                                        -122.081743655960),
+                                    icon: markerss[1],
+                                  ),
+                                );
+                              });
+                            },
+                          ),
+                        ),
                 ),
                 // Bottom info panel
                 Container(

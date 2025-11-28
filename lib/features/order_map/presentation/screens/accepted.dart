@@ -565,45 +565,29 @@
 //     );
 //   }
 // }
+
 import 'dart:async';
 
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:zye_rides/core/theme/colors.dart';
-
-import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
-import 'package:zye_rides/features/order_map/presentation/bloc/order_map_bloc.dart';
-import 'package:zye_rides/features/order_map/presentation/bloc/order_map_state.dart';
-import 'package:zye_rides/core/constants/app_routes.dart';
+import 'package:zye_rides/core/widgets/drawer.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/features/order_map/presentation/screens/slide_up_panel.dart';
 import 'package:zye_rides/core/utils/map_utils.dart';
 
-class AcceptedPage extends StatelessWidget {
+class AcceptedPage extends StatefulWidget {
   const AcceptedPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider<OrderMapBloc>(
-      create: (context) => OrderMapBloc()..loadMap(),
-      child: const AcceptedBody(),
-    );
-  }
+  AcceptedPageState createState() => AcceptedPageState();
 }
 
-class AcceptedBody extends StatefulWidget {
-  const AcceptedBody({super.key});
-
-  @override
-  AcceptedBodyState createState() => AcceptedBodyState();
-}
-
-class AcceptedBodyState extends State<AcceptedBody>
+class AcceptedPageState extends State<AcceptedPage>
     with SingleTickerProviderStateMixin {
   final Completer<GoogleMapController> _mapController = Completer();
   GoogleMapController? mapStyleController;
@@ -633,9 +617,8 @@ class AcceptedBodyState extends State<AcceptedBody>
   double _maxSheetSize = 0.4; // Maximum allowed size
 
   @override
-  void initState() {
+  void initState() async {
     super.initState();
-
     // Initialize animation controller immediately
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 300),
@@ -942,25 +925,21 @@ class AcceptedBodyState extends State<AcceptedBody>
           children: [
             // Map View - Full screen
             SizedBox.expand(
-              child: BlocBuilder<OrderMapBloc, OrderMapState>(
-                builder: (context, state) {
-                  return GoogleMap(
-                    myLocationEnabled: true,
-                    myLocationButtonEnabled: false,
-                    zoomControlsEnabled: false,
-                    mapToolbarEnabled: false,
-                    compassEnabled: false,
-                    polylines: state.polylines,
-                    mapType: MapType.normal,
-                    initialCameraPosition: _initialCameraPosition,
-                    markers: _markers,
-                    style: mapStyle,
-                    onMapCreated: (GoogleMapController controller) {
-                      _mapController.complete(controller);
-                      mapStyleController = controller;
-                      _updateMarkers();
-                    },
-                  );
+              child: GoogleMap(
+                myLocationEnabled: true,
+                myLocationButtonEnabled: false,
+                zoomControlsEnabled: false,
+                mapToolbarEnabled: false,
+                compassEnabled: false,
+                // polylines: state.polylines,
+                mapType: MapType.normal,
+                initialCameraPosition: _initialCameraPosition,
+                markers: _markers,
+                style: mapStyle,
+                onMapCreated: (GoogleMapController controller) {
+                  _mapController.complete(controller);
+                  mapStyleController = controller;
+                  _updateMarkers();
                 },
               ),
             ),
@@ -1309,7 +1288,7 @@ class AcceptedBodyState extends State<AcceptedBody>
           ],
         ),
       ),
-      drawer: const Account(),
+      drawer: const DrawerProvider(),
     );
   }
 
