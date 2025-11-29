@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:zye_rides/core/constants/api_endpoints.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
 import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
-import 'package:http/http.dart' as http;
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/theme/colors.dart';
 
@@ -34,10 +34,7 @@ class DrawerProviderState extends State<DrawerProvider> {
       if (vehicles is List && vehicles.isNotEmpty) {
         final first = vehicles.first;
         if (first is Map<String, dynamic>) {
-          return (first['vehicleId'] ??
-                  first['id'] ??
-                  first['vehicle_id'] ??
-                  '')
+          return (first['vehicleId'] ?? first['id'] ?? first['vehicle_id'] ?? '')
               .toString();
         }
       }
@@ -73,7 +70,7 @@ class DrawerProviderState extends State<DrawerProvider> {
       final token = await SharedPrefHelper.getAuthToken();
       final phone = await SharedPrefHelper.getUserMobile();
       final response =
-          await http.get(Uri.parse(ApiEndpoints.fetchProfile(phone)), headers: {
+          await http.get(Uri.parse('${ApiEndpoints.fetchProfile}/$phone'), headers: {
         "Authorization": "Bearer $token",
         "accept": "application/json",
       });
@@ -149,8 +146,8 @@ class DrawerProviderState extends State<DrawerProvider> {
             : Column(
                 children: <Widget>[
                   Container(
-                    padding: const EdgeInsets.only(
-                        left: 20, right: 20, top: 40, bottom: 20),
+                    padding:
+                        const EdgeInsets.only(left: 20, right: 20, top: 40, bottom: 20),
                     decoration: BoxDecoration(
                       color: kVeryLightPurple.withOpacity(0.3),
                     ),
@@ -257,8 +254,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          _userData[SharedPrefHelper
-                                                  .keyUserPhone] ??
+                                          _userData[SharedPrefHelper.keyUserPhone] ??
                                               'No Phone',
                                           style: TextStyle(
                                             fontSize: 13,
@@ -294,8 +290,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          _userData[SharedPrefHelper
-                                                  .keyUserEmail] ??
+                                          _userData[SharedPrefHelper.keyUserEmail] ??
                                               'No Email',
                                           style: TextStyle(
                                             fontSize: 13,
@@ -340,8 +335,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                           context,
                           index: 0,
                           icon: Icons.home_rounded,
-                          title:
-                              AppLocalizations.of(context)!.homeText ?? 'Home',
+                          title: AppLocalizations.of(context)!.homeText ?? 'Home',
                           onTap: () {
                             _setSelectedIndex(0);
                             context.go("/account");
@@ -353,8 +347,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                           context,
                           index: 1,
                           icon: Icons.directions_car_filled_rounded,
-                          title:
-                              AppLocalizations.of(context)!.drives ?? 'Drives',
+                          title: AppLocalizations.of(context)!.drives ?? 'Drives',
                           onTap: () {
                             _setSelectedIndex(1);
                             context.go("/drives");
@@ -365,8 +358,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                           context,
                           index: 2,
                           icon: Icons.insert_chart_rounded,
-                          title: AppLocalizations.of(context)!.insight ??
-                              'Insight',
+                          title: AppLocalizations.of(context)!.insight ?? 'Insight',
                           onTap: () {
                             _setSelectedIndex(2);
                             context.go("/insights");
@@ -378,8 +370,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                           context,
                           index: 3,
                           icon: Icons.account_balance_wallet_rounded,
-                          title:
-                              AppLocalizations.of(context)!.wallet ?? 'Wallet',
+                          title: AppLocalizations.of(context)!.wallet ?? 'Wallet',
                           onTap: () {
                             _setSelectedIndex(3);
                             context.go("/wallet");
@@ -407,8 +398,8 @@ class DrawerProviderState extends State<DrawerProvider> {
                           context,
                           index: 4,
                           icon: Icons.description_rounded,
-                          title: AppLocalizations.of(context)!.tnc ??
-                              'Terms & Conditions',
+                          title:
+                              AppLocalizations.of(context)!.tnc ?? 'Terms & Conditions',
                           onTap: () {
                             _setSelectedIndex(4);
                             context.go("/tnc");
@@ -419,8 +410,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                           context,
                           index: 5,
                           icon: Icons.headset_mic_rounded,
-                          title: AppLocalizations.of(context)!.support ??
-                              'Support',
+                          title: AppLocalizations.of(context)!.support ?? 'Support',
                           onTap: () {
                             _setSelectedIndex(5);
                             context.go("/support");
@@ -432,8 +422,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                           context,
                           index: 6,
                           icon: Icons.settings_rounded,
-                          title: AppLocalizations.of(context)!.settings ??
-                              'Settings',
+                          title: AppLocalizations.of(context)!.settings ?? 'Settings',
                           onTap: () {
                             _setSelectedIndex(6);
                             context.go("/settings");
@@ -461,8 +450,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                                   ),
                                   const SizedBox(width: 12),
                                   Text(
-                                    AppLocalizations.of(context)!.logout ??
-                                        'Logout',
+                                    AppLocalizations.of(context)!.logout ?? 'Logout',
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
@@ -544,9 +532,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? kMainColor.withOpacity(0.2)
-                      : Colors.transparent,
+                  color: isSelected ? kMainColor.withOpacity(0.2) : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -620,8 +606,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               ),
               child: Text(
                 AppLocalizations.of(context)!.no ?? 'Cancel',
@@ -643,8 +628,7 @@ class DrawerProviderState extends State<DrawerProvider> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               ),
               child: Text(
                 AppLocalizations.of(context)!.yes ?? 'Logout',
@@ -654,8 +638,7 @@ class DrawerProviderState extends State<DrawerProvider> {
               ),
             ),
           ],
-          actionsPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         );
       },
     );

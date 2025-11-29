@@ -1,15 +1,22 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
 import 'package:zye_rides/core/constants/api_endpoints.dart';
 import 'package:zye_rides/features/auth/presentation/service/authRepo.dart';
 
 import '../../../../core/helpers/shared_pref_helper/shared_pref_helper.dart';
+import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/loading_screen_OL.dart';
+import '../../data/repositories/auth_impl_repo.dart';
+import '../../domain/usecases/auth_case.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
+  final AuthCase _authCase = AuthCase(AuthRemoteImpl());
+
   AuthBloc() : super(AuthInitial()) {
     on<SendLoginOtp>(_sendOtp);
     on<VerifyOtp>(_verifyOtp);
@@ -21,88 +28,65 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<void> _sendOtp(SendLoginOtp event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
+    LoadingScreenOL().show();
 
-    try {
-      final response = await http.post(
-        Uri.parse(ApiEndpoints.login),
-        headers: {
-          "Accept-Language": "en-IN",
-          "Content-Type": "application/json",
-        },
-        body: jsonEncode({
-          "phone": event.phone,
-          "role": "DRIVER",
-        }),
-      );
+    final body = {
+      "phone": event.phone,
+      "role": "DRIVER",
+    };
 
-      final data = jsonDecode(response.body);
-      print(data);
+    final result = await _authCase.loginCall(body);
 
-      if (response.statusCode == 200) {
-        bool isNewUser = data["data"]["newUser"] ?? false;
-
-        emit(AuthSuccess(
-          isNewUser: isNewUser,
-          phone: event.phone,
-        ));
-      } else {
-        emit(AuthFailure(data["message"] ?? "Something went wrong"));
-      }
-    } catch (e) {
-      emit(AuthFailure("Network error: $e"));
-    }
+    result.fold(
+      (error) {
+        LoadingScreenOL().hide();
+        AppToast.error(event.context, error.message ?? "Login failed");
+        emit(AuthFailure(error.message ?? ""));
+      },
+      (data) {
+        final isNewUser = data.data?.newUser ?? false;
+        emit(AuthSuccess(isNewUser: isNewUser, phone: event.phone));
+        LoadingScreenOL().hide();
+      },
+    );
   }
 
   Future<void> _verifyOtp(VerifyOtp event, Emitter<AuthState> emit) async {
-    emit(AuthLoading());
-    try {
-      print("📡 POST → ${ApiEndpoints.validateOtp}");
-      print(
-          "📡 phone,otp,role → ${event.phone} _ ${event.otp} _ ${event.role}");
+    LoadingScreenOL().show();
+    final body = {
+      "phone": event.phone,
+      "otp": event.otp,
+      "role": event.role,
+    };
 
-      final response = await http.post(
-        Uri.parse(ApiEndpoints.validateOtp),
-        headers: {
-          "Accept-Language": "en-IN",
-          "Content-Type": "application/json",
-        },
-        body: jsonEncode({
-          "phone": event.phone,
-          "otp": event.otp,
-          "role": event.role,
-        }),
-      );
+    final result = await _authCase.validateOtpCall(body);
 
-      print("📬 Response Status: ${response.statusCode}");
-      print("🧾 Raw body: ${response.body}");
+    await result.fold(
+      (error) {
+        print("ERROR OTP : ${error.message}");
+        LoadingScreenOL().hide();
+        AppToast.error(event.context, error.message ?? "OTP verification failed");
+        //AppToast.success(event.context, error.message ?? "OTP verification failed");
+        emit(AuthFailure(error.message ?? ""));
+      },
+      (data) async {
+        final token = data.token;
+        final isNewUser = data.newUser ?? false;
 
-      if (response.statusCode == 200 && response.body.trim().startsWith('{')) {
-        final data = jsonDecode(response.body);
-        print("✅ OTP Validation Response: $data");
-
-        final token = data["token"];
-        print("Token ::: $token");
-        final isNewUser = data["newUser"] ?? false;
-
-        if (token != null && token is String) {
+        if (token != null) {
           await SharedPrefHelper.saveAuthToken(token);
           await SharedPrefHelper.setUserMobile(event.phone);
-          print("🔒 Token saved successfully: $token");
+          AppToast.success(event.context, "OTP verified");
           emit(OtpVerifiedSuccess(isNewUser: isNewUser));
         } else {
           emit(const AuthFailure("Missing token in response"));
         }
-      } else {
-        emit(AuthFailure("Server error (${response.statusCode})"));
-      }
-    } catch (e) {
-      print("E : $e");
-      emit(AuthFailure("Network error: $e"));
-    }
+        LoadingScreenOL().hide();
+      },
+    );
   }
 
-  Future<void> _registerUser(
-      RegisterUser event, Emitter<AuthState> emit) async {
+  Future<void> _registerUser(RegisterUser event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
 
     try {
@@ -120,8 +104,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  Future<void> _fetchUserProfile(
-      FetchUserProfile event, Emitter<AuthState> emit) async {
+  Future<void> _fetchUserProfile(FetchUserProfile event, Emitter<AuthState> emit) async {
     try {
       final cachedId = await SharedPrefHelper.getUserProfileID();
       if (cachedId.isNotEmpty) {
@@ -130,7 +113,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
 
       final token = await SharedPrefHelper.getAuthToken();
-      if (token == null || token.isEmpty) {
+      if (token.isEmpty) {
         print('⚠️ No auth token available, cannot prefetch profile.');
         return;
       }
@@ -142,42 +125,74 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         print('⚠️ No phone number available to fetch profile.');
         return;
       }
+      LoadingScreenOL().show();
+      final body = {"auth": token, "lang": "en"};
+      final result = await _authCase.getUserProfileCall(mobile, body);
 
-      final response = await http.get(
-        Uri.parse(ApiEndpoints.fetchProfile(mobile)),
-        headers: {
-          "Authorization": "Bearer $token",
-          "accept": "application/json",
+      result.fold(
+        (error) {
+          LoadingScreenOL().hide();
+          AppToast.error(event.context, error.message ?? "Failed to fetch profile");
+          print('⚠️ Prefetch profile failed: ${error.message}');
+        },
+        (user) async {
+          await SharedPrefHelper.saveUserProfile(
+            name: user.name ?? "",
+            phone: user.phoneNumber ?? "",
+            email: user.email ?? "",
+            vehicleType: user.vehicles.toString() ?? "",
+            gender: user.gender ?? "",
+            dob: user.dateOfBirth ?? "",
+            address: user.detailedAddress ?? "",
+            city: user.city ?? "",
+            state: user.state ?? "",
+            country: user.country ?? "",
+            profileId: user.id?.toString() ?? "",
+            vehicleId: _extractVehicleId(user),
+          );
+          final savedId = await SharedPrefHelper.getUserProfileID();
+          final fcmToken = await SharedPrefHelper.getFcmToken();
+          print('✅ Prefetched driver ID: $savedId');
+          add(UpdateFcmToken(user.id ?? "", fcmToken ?? ''));
+          LoadingScreenOL().hide();
         },
       );
 
-      print('👤 Prefetch profile status: ${response.statusCode}');
-      print('👤 Prefetch profile body: ${response.body}');
+      // final response = await http.get(
+      //   Uri.parse('${ApiEndpoints.fetchProfile}/$mobile'),
+      //   headers: {
+      //     "Authorization": "Bearer $token",
+      //     "accept": "application/json",
+      //   },
+      // );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final user = data;
-        await SharedPrefHelper.saveUserProfile(
-          name: user["name"] ?? "",
-          phone: user["phoneNumber"] ?? "",
-          email: user["email"] ?? "",
-          vehicleType: user["vehicleType"] ?? "",
-          gender: user["gender"] ?? "",
-          dob: user["dateOfBirth"] ?? "",
-          address: user["detailedAddress"] ?? "",
-          city: user["city"] ?? "",
-          state: user["state"] ?? "",
-          country: user["country"] ?? "",
-          profileId: user['id']?.toString() ?? "",
-          vehicleId: _extractVehicleId(user),
-        );
-        final savedId = await SharedPrefHelper.getUserProfileID();
-        final fcmToken = await SharedPrefHelper.getFcmToken();
-        print('✅ Prefetched driver ID: $savedId');
-        add(UpdateFcmToken(user['id'],fcmToken!));
-      } else {
-        print('⚠️ Prefetch profile failed: ${response.body}');
-      }
+      // print('👤 Prefetch profile status: ${response.statusCode}');
+      // print('👤 Prefetch profile body: ${response.body}');
+      //
+      // if (response.statusCode == 200) {
+      //   final data = jsonDecode(response.body);
+      //   final user = data;
+      //   await SharedPrefHelper.saveUserProfile(
+      //     name: user["name"] ?? "",
+      //     phone: user["phoneNumber"] ?? "",
+      //     email: user["email"] ?? "",
+      //     vehicleType: user["vehicleType"] ?? "",
+      //     gender: user["gender"] ?? "",
+      //     dob: user["dateOfBirth"] ?? "",
+      //     address: user["detailedAddress"] ?? "",
+      //     city: user["city"] ?? "",
+      //     state: user["state"] ?? "",
+      //     country: user["country"] ?? "",
+      //     profileId: user['id']?.toString() ?? "",
+      //     vehicleId: _extractVehicleId(user),
+      //   );
+      //   final savedId = await SharedPrefHelper.getUserProfileID();
+      //   final fcmToken = await SharedPrefHelper.getFcmToken();
+      //   print('✅ Prefetched driver ID: $savedId');
+      //   add(UpdateFcmToken(user['id'], fcmToken!));
+      // } else {
+      //   print('⚠️ Prefetch profile failed: ${response.body}');
+      // }
     } catch (e) {
       print('❌ Prefetch profile error: $e');
     }
@@ -189,10 +204,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (vehicles is List && vehicles.isNotEmpty) {
         final first = vehicles.first;
         if (first is Map<String, dynamic>) {
-          return (first['vehicleId'] ??
-              first['id'] ??
-              first['vehicle_id'] ??
-              '')
+          return (first['vehicleId'] ?? first['id'] ?? first['vehicle_id'] ?? '')
               .toString();
         }
       }
@@ -202,8 +214,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     return '';
   }
 
-  Future<void> _updateFcmToken(
-      UpdateFcmToken event, Emitter<AuthState> emit) async {
+  Future<void> _updateFcmToken(UpdateFcmToken event, Emitter<AuthState> emit) async {
     if (event.userId == null || event.userId.isEmpty) {
       print("⚠️ No userId found, skipping FCM registration");
       return;

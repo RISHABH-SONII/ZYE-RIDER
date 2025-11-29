@@ -1,18 +1,15 @@
 import 'dart:async';
-import 'dart:convert';
+
 import 'package:animation_wrappers/animation_wrappers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:otp_autofill/otp_autofill.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/theme/colors.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_state.dart';
-import 'package:http/http.dart' as http;
-import 'package:zye_rides/core/constants/api_endpoints.dart';
-import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 
 import '../bloc/auth_event.dart';
 
@@ -83,9 +80,8 @@ class _OtpScreenState extends State<OtpScreen> {
       _focusNodes.last.requestFocus();
     } else if (code.isNotEmpty) {
       // Otherwise move focus to next empty field
-      final nextIndex = code.length < _focusNodes.length
-          ? code.length
-          : _focusNodes.length - 1;
+      final nextIndex =
+          code.length < _focusNodes.length ? code.length : _focusNodes.length - 1;
       _focusNodes[nextIndex].requestFocus();
     }
   }
@@ -137,10 +133,6 @@ class _OtpScreenState extends State<OtpScreen> {
       ),
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) async {
-          if (state is AuthLoading) {
-            ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Verifying OTP...")));
-          }
           if (state is AuthFailure) {
             setState(() {
               _errorText = state.message;
@@ -150,7 +142,7 @@ class _OtpScreenState extends State<OtpScreen> {
             if (state.isNewUser) {
               context.push("/login/registration");
             } else {
-              authBloc.add(FetchUserProfile(widget.phone.toString()));
+              authBloc.add(FetchUserProfile(widget.phone.toString(), context));
               context.go("/account");
             }
           }
@@ -198,8 +190,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
                               // Headings
                               Text(
-                                AppLocalizations.of(context)
-                                        ?.enterVerification ??
+                                AppLocalizations.of(context)?.enterVerification ??
                                     'Verification Code',
                                 style: const TextStyle(
                                   fontSize: 24,
@@ -222,8 +213,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
                               // OTP Input Row
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: List.generate(
                                   6,
                                   (index) => _buildOtpField(index),
@@ -258,8 +248,7 @@ class _OtpScreenState extends State<OtpScreen> {
                                                 for (final f in _focusNodes) {
                                                   f.unfocus();
                                                 }
-                                                _focusNodes.first
-                                                    .requestFocus();
+                                                _focusNodes.first.requestFocus();
 
                                                 setState(() {
                                                   // Move cursor back to first box
@@ -279,8 +268,7 @@ class _OtpScreenState extends State<OtpScreen> {
                                         style: TextButton.styleFrom(
                                           padding: EdgeInsets.zero,
                                           minimumSize: Size.zero,
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
+                                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                         ),
                                         child: Text(
                                           'Resend',
@@ -306,16 +294,16 @@ class _OtpScreenState extends State<OtpScreen> {
 
                                     if (otp.length < 6) {
                                       setState(() {
-                                        _errorText =
-                                            "Please enter a valid 6-digit code.";
+                                        _errorText = "Please enter a valid 6-digit code.";
                                       });
                                       return;
                                     }
                                     authBloc.add(VerifyOtp(
-                                          phone: widget.phone ?? "",
-                                          otp: otp,
-                                          role: 'DRIVER',
-                                        ));
+                                      context: context,
+                                      phone: widget.phone ?? "",
+                                      otp: otp,
+                                      role: 'DRIVER',
+                                    ));
                                   },
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: kMainColor,
@@ -325,13 +313,11 @@ class _OtpScreenState extends State<OtpScreen> {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     elevation: 0,
-                                    disabledBackgroundColor:
-                                        kMainColor.withOpacity(0.6),
+                                    disabledBackgroundColor: kMainColor.withOpacity(0.6),
                                     disabledForegroundColor: Colors.white,
                                   ),
                                   child: Text(
-                                    AppLocalizations.of(context)
-                                            ?.continueText ??
+                                    AppLocalizations.of(context)?.continueText ??
                                         'Verify',
                                     style: const TextStyle(
                                       fontSize: 16,

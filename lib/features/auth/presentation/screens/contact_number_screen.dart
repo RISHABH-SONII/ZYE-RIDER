@@ -1,5 +1,6 @@
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:country_code_picker/country_code_picker.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +10,6 @@ import 'package:zye_rides/core/theme/colors.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_event.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_state.dart';
-import 'package:flutter/material.dart';
 
 class ContactNumberScreen extends StatefulWidget {
   const ContactNumberScreen({super.key});
@@ -53,9 +53,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
           }
 
           if (state is AuthSuccess) {
-            context.push("/login/otp", extra: {
-              "mobile":state.phone
-            });
+            context.push("/login/otp", extra: {"mobile": state.phone});
           }
         },
         builder: (context, state) {
@@ -130,8 +128,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                         children: [
                           // Country code picker - using the widget but disabled
                           Container(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 16.0),
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(12),
@@ -152,14 +149,12 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                                   child: CountryCodePicker(
                                     onChanged: (_) {},
                                     builder: (value) => Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 16.0),
+                                      padding: const EdgeInsets.symmetric(vertical: 16.0),
                                       child: Row(
                                         children: <Widget>[
                                           if (value?.flagUri != null)
                                             Padding(
-                                              padding: const EdgeInsets.only(
-                                                  right: 8.0),
+                                              padding: const EdgeInsets.only(right: 8.0),
                                               child: Image.asset(
                                                 value!.flagUri!,
                                                 package: 'country_code_picker',
@@ -168,8 +163,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                                             ),
                                           Text(
                                             value?.dialCode ?? '+91',
-                                            style: theme.textTheme.titleMedium
-                                                ?.copyWith(
+                                            style: theme.textTheme.titleMedium?.copyWith(
                                               fontWeight: FontWeight.w600,
                                               color: kMainColor,
                                             ),
@@ -198,8 +192,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                                       LengthLimitingTextInputFormatter(
                                           10), // Fixed to 10 digits for India
                                     ],
-                                    style:
-                                        theme.textTheme.titleMedium?.copyWith(
+                                    style: theme.textTheme.titleMedium?.copyWith(
                                       fontWeight: FontWeight.normal,
                                     ),
                                     decoration: InputDecoration(
@@ -208,8 +201,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                                         color: Colors.grey[400],
                                         fontSize: 16,
                                       ),
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
+                                      contentPadding: const EdgeInsets.symmetric(
                                         vertical: 16.0,
                                       ),
                                       border: InputBorder.none,
@@ -220,8 +212,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                                     validator: (value) {
                                       if (value == null || value.isEmpty)
                                         return "Required mobile number";
-                                      if (!RegExp(r'^[6-9]\d{9}$')
-                                          .hasMatch(value))
+                                      if (!RegExp(r'^[6-9]\d{9}$').hasMatch(value))
                                         return "Enter valid mobile";
                                       return null;
                                     },
@@ -253,6 +244,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                                 if (_formKey.currentState!.validate()) {
                                   context.read<AuthBloc>().add(
                                         SendLoginOtp(
+                                          context: context,
                                           phone: _controller.text.trim(),
                                           countryCode: isoCode,
                                         ),
@@ -260,8 +252,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                                 }
                               },
                               child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 2.0),
+                                padding: const EdgeInsets.symmetric(vertical: 2.0),
                                 child: Text(
                                   AppLocalizations.of(context)?.continueText ??
                                       'Continue',

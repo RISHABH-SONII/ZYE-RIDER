@@ -32,7 +32,8 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   print("Notification title: ${message.notification?.title}");
   print("Notification body: ${message.notification?.body}");
   print("Data payload: ${message.data}");
-  print("Full message: $message");}
+  print("Full message: $message");
+}
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -62,10 +63,8 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-
   Future<void> initFirebaseMessaging(RemoteMessage? message) async {
-    NotificationSettings settings =
-    await FirebaseMessaging.instance.requestPermission(
+    NotificationSettings settings = await FirebaseMessaging.instance.requestPermission(
       alert: true,
       badge: true,
       sound: true,
@@ -76,7 +75,7 @@ class _MyAppState extends State<MyApp> {
     final fcmToken = await FirebaseMessaging.instance.getToken();
     print("FCM Token: ///$fcmToken///");
 
-    if(fcmToken != null){
+    if (fcmToken != null) {
       await SharedPrefHelper.saveFcmToken(fcmToken);
     }
 
@@ -94,8 +93,9 @@ class _MyAppState extends State<MyApp> {
       print('📬 [Notification Clicked from Background]');
       print('Title: ${message.notification?.title}');
       print('Body: ${message.notification?.body}');
-      print('Data payload: ${message.data}');    });
-    if(message?.data != null){
+      print('Data payload: ${message.data}');
+    });
+    if (message?.data != null) {
       _handleNotificationNavigation(message!.data);
     }
   }
