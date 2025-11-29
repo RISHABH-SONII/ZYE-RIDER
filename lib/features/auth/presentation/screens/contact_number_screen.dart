@@ -224,7 +224,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
 
                           // Continue button - disabled when no input
                           Padding(
-                            padding: const EdgeInsets.only(top: 20.0),
+                            padding: const EdgeInsets.only(top: 20.0, bottom: 20),
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: kMainColor,

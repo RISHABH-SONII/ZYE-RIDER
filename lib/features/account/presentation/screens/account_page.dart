@@ -1,17 +1,19 @@
 import 'dart:async';
 import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
+import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/theme/colors.dart';
 import 'package:zye_rides/core/theme/style.dart';
 import 'package:zye_rides/features/account/presentation/bloc/map_screen_bloc.dart';
 import 'package:zye_rides/features/account/presentation/bloc/map_screen_state.dart';
-import 'package:zye_rides/core/localization/app_localization/locales.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:geolocator/geolocator.dart';
+
 import '../../../../core/services/mqtt_service.dart';
 import '../../../../core/widgets/drawer.dart';
 import '../bloc/map_screen_event.dart';
@@ -74,16 +76,14 @@ class _AccountPageState extends State<AccountPage> {
     // Final picture to bytes
     final ui.Image finalImage =
         await recorder.endRecording().toImage(size.toInt(), size.toInt());
-    final byteData =
-        await finalImage.toByteData(format: ui.ImageByteFormat.png);
+    final byteData = await finalImage.toByteData(format: ui.ImageByteFormat.png);
 
     return BitmapDescriptor.bytes(byteData!.buffer.asUint8List());
   }
 
   Future<ui.Image> _loadImage(String asset) async {
     final ByteData data = await rootBundle.load(asset);
-    final ui.Codec codec =
-        await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final ui.Codec codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
     final ui.FrameInfo fi = await codec.getNextFrame();
     return fi.image;
   }
@@ -252,13 +252,11 @@ class _AccountPageState extends State<AccountPage> {
                 : 'You are available to accept rides');
         return Scaffold(
           appBar: _buildAppBar(
-              isOffline, statusSubtitle, bloc, isOnline, isProcessing),
+              context, isOffline, statusSubtitle, bloc, isOnline, isProcessing),
           drawer: const DrawerProvider(),
           body: Stack(
             children: <Widget>[
-              _currentLocation == null
-                  ? _buildLoadingView()
-                  : _buildGoogleMap(),
+              _currentLocation == null ? _buildLoadingView() : _buildGoogleMap(),
               Positioned(
                 top: 20,
                 right: 20,
@@ -284,8 +282,7 @@ class _AccountPageState extends State<AccountPage> {
                       style: TextStyle(fontWeight: FontWeight.bold)),
                 )
               : null,
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerFloat,
+          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
         );
       },
     );
@@ -585,11 +582,17 @@ class _AccountPageState extends State<AccountPage> {
   //   );
   // }
 
-  PreferredSizeWidget _buildAppBar(bool isOffline, String statusSubtitle,
-      MapScreenBloc bloc, bool isOnline, bool isProcessing) {
+  PreferredSizeWidget _buildAppBar(
+    BuildContext context,
+    bool isOffline,
+    String statusSubtitle,
+    MapScreenBloc bloc,
+    bool isOnline,
+    bool isProcessing,
+  ) {
     return AppBar(
       elevation: 0,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.white,
       centerTitle: false,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -615,63 +618,92 @@ class _AccountPageState extends State<AccountPage> {
         ],
       ),
       actions: <Widget>[
-        _buildStatusToggle(bloc, isOnline, isProcessing),
+        Padding(
+          padding: const EdgeInsets.only(right: 16.0),
+          child: _buildStatusToggle(context, bloc, isOnline, isProcessing),
+        ),
       ],
     );
   }
 
   Widget _buildStatusToggle(
-      MapScreenBloc bloc, bool isOnline, bool isProcessing)
-  {
+    BuildContext context,
+    MapScreenBloc bloc,
+    bool isOnline,
+    bool isProcessing,
+  ) {
     final isOffline = !isOnline;
-    final label = isOffline
-        ? AppLocalizations.of(context)!.goOnline ?? 'Go Online'
-        : AppLocalizations.of(context)!.goOffline ?? 'Go Offline';
-    final backgroundColor = isOffline ? kMainColor : const Color(0xffff3939);
+    final label = isProcessing
+        ? 'Please wait...'
+        : isOffline
+            ? AppLocalizations.of(context)!.goOnline ?? 'Go Online'
+            : AppLocalizations.of(context)!.goOffline ?? 'Go Offline';
 
-    return Padding(
-      padding: const EdgeInsets.only(right: 16.0),
+    // Gradient backgrounds for sleek look
+    final gradientColors = isProcessing
+        ? [Colors.grey.shade400, Colors.grey.shade500]
+        : isOffline
+            ? [const Color(0xFF00C853), const Color(0xFF009624)] // Green gradient
+            : [const Color(0xFFFF3B30), const Color(0xFFD50000)]; // Red gradient
+
+    return GestureDetector(
+      onTap: isProcessing ? null : () => bloc.add(ToggleDriverOnline()),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
-        child: ElevatedButton(
-          onPressed: () {
-            if (isProcessing) return;
-            bloc.add(ToggleDriverOnline());
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: backgroundColor,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
+        curve: Curves.easeInOut,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: gradientColors,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [
+            BoxShadow(
+              color: (isOffline ? Colors.greenAccent : Colors.redAccent).withOpacity(0.4),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!isProcessing) ...[
-                Icon(isOffline ? Icons.play_circle_fill_rounded : Icons.stop_circle_rounded, size: 16),
-                const SizedBox(width: 6),
-              ] else ...[
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                isProcessing ? 'Please wait' : label,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              transitionBuilder: (child, anim) =>
+                  ScaleTransition(scale: anim, child: child),
+              child: isProcessing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : Icon(
+                      isOffline
+                          ? Icons.play_circle_fill_rounded
+                          : Icons.stop_circle_rounded,
+                      size: 18,
+                      color: Colors.white,
+                      key: ValueKey(isOffline),
+                    ),
+            ),
+            const SizedBox(width: 8),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 250),
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+                color: Colors.white,
+                letterSpacing: 0.3,
               ),
-            ],
-          ),
+              child: Text(label, key: ValueKey(label)),
+            ),
+          ],
         ),
       ),
     );
@@ -818,8 +850,7 @@ class _AccountPageState extends State<AccountPage> {
                 ),
                 const Spacer(),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
