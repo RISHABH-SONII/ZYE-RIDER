@@ -1,24 +1,15 @@
 import 'dart:async';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:animation_wrappers/animation_wrappers.dart';
+import 'dart:ui' as ui;
 import 'package:go_router/go_router.dart';
-import 'package:zye_rides/core/constants/api_endpoints.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
-import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'package:zye_rides/core/theme/colors.dart';
 import 'package:zye_rides/core/theme/style.dart';
 import 'package:zye_rides/features/account/presentation/bloc/map_screen_bloc.dart';
 import 'package:zye_rides/features/account/presentation/bloc/map_screen_state.dart';
-import 'package:zye_rides/features/order_map/presentation/bloc/order_map_bloc.dart';
-import 'package:zye_rides/features/order_map/presentation/bloc/order_map_state.dart';
-import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
-import 'package:zye_rides/core/utils/map_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_phoenix/flutter_phoenix.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../../core/services/mqtt_service.dart';
@@ -34,25 +25,67 @@ class AccountPage extends StatefulWidget {
 
 class _AccountPageState extends State<AccountPage> {
   final Completer<GoogleMapController> _mapController = Completer();
-  GoogleMapController? mapStyleController;
   final Set<Marker> _markers = {};
+
   CameraPosition _initialCameraPosition = const CameraPosition(
     target: LatLng(37.42796133580664, -122.085749655962),
     zoom: 15,
   );
+
   LatLng? _currentLocation;
+  BitmapDescriptor? _driverMarker;
+
   late final MapScreenBloc _mapScreenBloc;
   StreamSubscription<Position>? _uiLocationSubscription;
 
   @override
   void initState() {
-    _mapScreenBloc = MapScreenBloc(mqttService: MqttService());
-    rootBundle.loadString('images/map_style.txt').then((string) {
-      mapStyle = string;
-    });
     super.initState();
-    MapUtils.getMarkerPic();
+    _mapScreenBloc = MapScreenBloc(mqttService: MqttService());
+    _loadCustomMarker();
     _initLocationTracking();
+  }
+
+  Future<void> _loadCustomMarker() async {
+    _driverMarker = await _createBitmapDescriptor(
+      AppImages.deliveryMan,
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<BitmapDescriptor> _createBitmapDescriptor(String assetPath) async {
+    final ui.PictureRecorder recorder = ui.PictureRecorder();
+    final Canvas canvas = Canvas(recorder);
+
+    const double size = 110;
+    const double imageSize = 70;
+
+    // Load image from assets
+    final ui.Image markerImage = await _loadImage(assetPath);
+
+    // Draw image
+    paintImage(
+      canvas: canvas,
+      image: markerImage,
+      rect: const Rect.fromLTWH(0, 0, imageSize, imageSize * 1.1),
+      fit: BoxFit.contain,
+    );
+
+    // Final picture to bytes
+    final ui.Image finalImage =
+        await recorder.endRecording().toImage(size.toInt(), size.toInt());
+    final byteData =
+        await finalImage.toByteData(format: ui.ImageByteFormat.png);
+
+    return BitmapDescriptor.bytes(byteData!.buffer.asUint8List());
+  }
+
+  Future<ui.Image> _loadImage(String asset) async {
+    final ByteData data = await rootBundle.load(asset);
+    final ui.Codec codec =
+        await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final ui.FrameInfo fi = await codec.getNextFrame();
+    return fi.image;
   }
 
   Future<void> _applyLocationToMap(LatLng newLocation,
@@ -65,9 +98,7 @@ class _AccountPageState extends State<AccountPage> {
         Marker(
           markerId: const MarkerId('currentLocation'),
           position: newLocation,
-          icon: markerss.isNotEmpty
-              ? markerss.first
-              : BitmapDescriptor.defaultMarker,
+          icon: _driverMarker ?? BitmapDescriptor.defaultMarker,
         ),
       );
       if (!_mapController.isCompleted) {
@@ -93,31 +124,8 @@ class _AccountPageState extends State<AccountPage> {
     }
   }
 
-  Future<bool> _ensureLocationAccess() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      print('⚠️ Location services are disabled.');
-      return false;
-    }
-
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        print('🚫 Location permissions denied.');
-        return false;
-      }
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      print('❌ Location permissions permanently denied.');
-      return false;
-    }
-    return true;
-  }
-
   Future<void> _initLocationTracking() async {
-    final granted = await _ensureLocationAccess();
+    final granted = await _checkPermissions();
     if (!granted) return;
 
     try {
@@ -152,9 +160,31 @@ class _AccountPageState extends State<AccountPage> {
     );
   }
 
+  Future<bool> _checkPermissions() async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      print('⚠️ Location services are disabled.');
+      return false;
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        print('🚫 Location permissions denied.');
+        return false;
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      print('❌ Location permissions permanently denied.');
+      return false;
+    }
+    return true;
+  }
+
   @override
   void dispose() {
-    mapStyleController?.dispose();
     _uiLocationSubscription?.cancel();
     _mapScreenBloc.close();
     super.dispose();
@@ -162,270 +192,586 @@ class _AccountPageState extends State<AccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<MapScreenBloc>.value(
-      value: _mapScreenBloc,
-      child: MultiBlocListener(
-        listeners: [
-          BlocListener<MapScreenBloc, MapScreenState>(
-            listenWhen: (previous, current) =>
-                previous.lat != current.lat || previous.lng != current.lng,
-            listener: (context, state) {
-              if (state.lat != null && state.lng != null) {
-                _applyLocationToMap(
-                  LatLng(state.lat!, state.lng!),
-                  bearing: 0,
+    return BlocConsumer<MapScreenBloc, MapScreenState>(
+      listenWhen: (previous, current) {
+        return previous.lat != current.lat ||
+            previous.lng != current.lng ||
+            previous.errorMessage != current.errorMessage ||
+            previous.lastPublishTime != current.lastPublishTime;
+      },
+      listener: (context, state) async {
+        // 1. Location update
+        if (state.lat != null && state.lng != null) {
+          await _applyLocationToMap(
+            LatLng(state.lat!, state.lng!),
+            bearing: 0,
+          );
+        }
+
+        // 2. Error message
+        if (state.errorMessage != null) {
+          if (!mounted) return;
+          final messenger = ScaffoldMessenger.of(context);
+          messenger.hideCurrentSnackBar();
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage!),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Colors.red[700],
+            ),
+          );
+        }
+
+        // 3. Publish success
+        if (state.lastPublishTime != null) {
+          if (!mounted) return;
+          final messenger = ScaffoldMessenger.of(context);
+          messenger.hideCurrentSnackBar();
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                state.lastPublishDetails ??
+                    'Location updated at ${state.lastPublishTime}',
+              ),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Colors.green[600],
+              duration: const Duration(seconds: 1),
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        final bloc = context.read<MapScreenBloc>();
+        final isOnline = state.isOnline;
+        final isOffline = !isOnline;
+        final isProcessing = state.isProcessing;
+        final statusSubtitle = state.isProcessing
+            ? 'Updating status...'
+            : (isOffline
+                ? 'You are currently offline'
+                : 'You are available to accept rides');
+        return Scaffold(
+          appBar: _buildAppBar(
+              isOffline, statusSubtitle, bloc, isOnline, isProcessing),
+          drawer: const DrawerProvider(),
+          body: Stack(
+            children: <Widget>[
+              _currentLocation == null
+                  ? _buildLoadingView()
+                  : _buildGoogleMap(),
+              Positioned(
+                top: 20,
+                right: 20,
+                child: _buildMapControls(context, state),
+              ),
+              if (isOffline)
+                Positioned(
+                  bottom: 20,
+                  left: 0,
+                  right: 0,
+                  child: _buildStatsSummaryCard(),
+                ),
+            ],
+          ),
+          floatingActionButton: isOnline
+              ? FloatingActionButton.extended(
+                  onPressed: () => context.push("/ride/new"),
+                  backgroundColor: kMainColor,
+                  foregroundColor: Colors.white,
+                  elevation: 2,
+                  icon: const Icon(Icons.list_alt_rounded, color: Colors.white),
+                  label: const Text('New Rides',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                )
+              : null,
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
+        );
+      },
+    );
+  }
+
+  Widget _buildLoadingView() {
+    return Container(
+      color: Colors.grey.shade200,
+      alignment: Alignment.center,
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 12),
+          Text(
+            'Fetching your location…',
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.black54,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGoogleMap() {
+    return GoogleMap(
+      zoomControlsEnabled: false,
+      mapType: MapType.normal,
+      initialCameraPosition: _initialCameraPosition,
+      markers: _markers,
+      // style: mapStyle,
+      myLocationEnabled: false,
+      myLocationButtonEnabled: false,
+      onMapCreated: (GoogleMapController controller) async {
+        if (!_mapController.isCompleted) {
+          _mapController.complete(controller);
+        }
+        controller.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(
+              target: _currentLocation!,
+              zoom: 17,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMapControls(BuildContext context, MapScreenState state) {
+    return Column(
+      children: [
+        // My Location Button
+        Container(
+          height: 35,
+          width: 35,
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF167489),
+            border: Border.all(color: Colors.white, width: 1.5),
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 6,
+                spreadRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: IconButton(
+            icon: const Icon(Icons.my_location, color: Colors.white, size: 16),
+            onPressed: () async {
+              if (_currentLocation != null && _mapController.isCompleted) {
+                final controller = await _mapController.future;
+                controller.animateCamera(
+                  CameraUpdate.newLatLngZoom(_currentLocation!, 15),
                 );
               }
             },
           ),
-          BlocListener<MapScreenBloc, MapScreenState>(
-            listenWhen: (previous, current) =>
-                previous.errorMessage != current.errorMessage &&
-                current.errorMessage != null,
-            listener: (context, state) {
-              final messenger = ScaffoldMessenger.of(context);
-              messenger.hideCurrentSnackBar();
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(state.errorMessage!),
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: Colors.red[700],
-                ),
-              );
+        ),
+
+        // Zoom In Button
+        Container(
+          height: 35,
+          width: 35,
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF167489),
+            border: Border.all(color: Colors.white, width: 1.5),
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 6,
+                spreadRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: IconButton(
+            icon: const Icon(Icons.add, color: Colors.white, size: 16),
+            onPressed: () async {
+              if (_mapController.isCompleted) {
+                final controller = await _mapController.future;
+                controller.animateCamera(CameraUpdate.zoomIn());
+              }
             },
           ),
-          BlocListener<MapScreenBloc, MapScreenState>(
-            listenWhen: (previous, current) =>
-                previous.lastPublishTime != current.lastPublishTime &&
-                current.lastPublishTime != null,
-            listener: (context, state) {
-              final messenger = ScaffoldMessenger.of(context);
-              messenger.hideCurrentSnackBar();
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(
-                    state.lastPublishDetails ??
-                        'Location updated & shared at ${state.lastPublishTime}',
-                  ),
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: Colors.green[600],
-                  duration: const Duration(seconds: 1),
-                ),
-              );
+        ),
+
+        // Zoom Out Button
+        Container(
+          height: 35,
+          width: 35,
+          decoration: BoxDecoration(
+            color: const Color(0xFF167489),
+            border: Border.all(color: Colors.white, width: 1.5),
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 6,
+                spreadRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: IconButton(
+            icon: const Icon(Icons.remove, color: Colors.white, size: 16),
+            onPressed: () async {
+              if (_mapController.isCompleted) {
+                final controller = await _mapController.future;
+                controller.animateCamera(CameraUpdate.zoomOut());
+              }
             },
+          ),
+        ),
+      ],
+    );
+  }
+
+  // PreferredSizeWidget _buildAppBar(bool isOffline, String statusSubtitle,
+  //     MapScreenBloc bloc, bool isOnline, bool isProcessing) {
+  //   return AppBar(
+  //     elevation: 0,
+  //     backgroundColor: Colors.transparent,
+  //     toolbarHeight: 60,
+  //     flexibleSpace: Container(
+  //       decoration: BoxDecoration(
+  //         gradient: LinearGradient(
+  //           begin: Alignment.topLeft,
+  //           end: Alignment.bottomRight,
+  //           colors: isOffline
+  //               ? [
+  //                   const Color(0xFF64748B),
+  //                   const Color(0xFF475569),
+  //                 ]
+  //               : [
+  //                   kMainColor,
+  //                   kMainColor.withOpacity(0.8),
+  //                 ],
+  //         ),
+  //       ),
+  //       child: Container(
+  //         decoration: BoxDecoration(
+  //           gradient: LinearGradient(
+  //             begin: Alignment.topCenter,
+  //             end: Alignment.bottomCenter,
+  //             colors: [
+  //               Colors.black.withOpacity(0.1),
+  //               Colors.transparent,
+  //             ],
+  //           ),
+  //         ),
+  //       ),
+  //     ),
+  //     title: Row(
+  //       children: [
+  //         // Animated Status Badge
+  //         Container(
+  //           padding: const EdgeInsets.all(3),
+  //           decoration: BoxDecoration(
+  //             shape: BoxShape.circle,
+  //             gradient: LinearGradient(
+  //                 colors: isOffline
+  //                     ? [Colors.white30, Colors.white10]
+  //                     : [Colors.white30, Colors.white10]),
+  //           ),
+  //           child: Container(
+  //             width: 44,
+  //             height: 44,
+  //             decoration: BoxDecoration(
+  //               shape: BoxShape.circle,
+  //               color: Colors.white,
+  //               boxShadow: [
+  //                 BoxShadow(
+  //                   color: isOffline
+  //                       ? Colors.grey.withOpacity(0.3)
+  //                       : Colors.green.withOpacity(0.4),
+  //                   blurRadius: 12,
+  //                   spreadRadius: 2,
+  //                 ),
+  //               ],
+  //             ),
+  //             child: Stack(
+  //               alignment: Alignment.center,
+  //               children: [
+  //                 Icon(
+  //                   isOffline ? Icons.cloud_off : Icons.cloud_done,
+  //                   color: isOffline ? Colors.grey[600] : kMainColor,
+  //                   size: 24,
+  //                 ),
+  //                 if (!isOffline)
+  //                   Positioned(
+  //                     top: 4,
+  //                     right: 4,
+  //                     child: Container(
+  //                       width: 10,
+  //                       height: 10,
+  //                       decoration: BoxDecoration(
+  //                         shape: BoxShape.circle,
+  //                         color: const Color(0xFF10B981),
+  //                         border: Border.all(color: Colors.white, width: 2),
+  //                       ),
+  //                     ),
+  //                   ),
+  //               ],
+  //             ),
+  //           ),
+  //         ),
+  //         const SizedBox(width: 12),
+  //         // Status Text
+  //         Expanded(
+  //           child: Column(
+  //             crossAxisAlignment: CrossAxisAlignment.start,
+  //             mainAxisAlignment: MainAxisAlignment.center,
+  //             children: [
+  //               Text(
+  //                 isOffline
+  //                     ? AppLocalizations.of(context)!.offlineText ?? 'Offline'
+  //                     : AppLocalizations.of(context)!.onlineText ?? 'Online',
+  //                 style: const TextStyle(
+  //                   color: Colors.white,
+  //                   fontSize: 20,
+  //                   fontWeight: FontWeight.w800,
+  //                   letterSpacing: 0.3,
+  //                   shadows: [
+  //                     Shadow(
+  //                       color: Colors.black26,
+  //                       offset: Offset(0, 1),
+  //                       blurRadius: 2,
+  //                     ),
+  //                   ],
+  //                 ),
+  //               ),
+  //               const SizedBox(height: 2),
+  //               Row(
+  //                 children: [
+  //                   Container(
+  //                     width: 4,
+  //                     height: 4,
+  //                     decoration: BoxDecoration(
+  //                       shape: BoxShape.circle,
+  //                       color: Colors.white.withOpacity(0.8),
+  //                     ),
+  //                   ),
+  //                   const SizedBox(width: 6),
+  //                   Expanded(
+  //                     child: Text(
+  //                       statusSubtitle,
+  //                       style: TextStyle(
+  //                         color: Colors.white.withOpacity(0.95),
+  //                         fontSize: 13,
+  //                         fontWeight: FontWeight.w500,
+  //                         height: 1.2,
+  //                       ),
+  //                       overflow: TextOverflow.ellipsis,
+  //                     ),
+  //                   ),
+  //                 ],
+  //               ),
+  //             ],
+  //           ),
+  //         ),
+  //       ],
+  //     ),
+  //     actions: <Widget>[
+  //       Padding(
+  //         padding: const EdgeInsets.only(right: 12),
+  //         child: _buildStatusToggle(bloc, isOnline, isProcessing),
+  //       ),
+  //     ],
+  //   );
+  // }
+
+  PreferredSizeWidget _buildAppBar(bool isOffline, String statusSubtitle,
+      MapScreenBloc bloc, bool isOnline, bool isProcessing) {
+    return AppBar(
+      elevation: 0,
+      backgroundColor: Colors.transparent,
+      centerTitle: false,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isOffline
+                ? AppLocalizations.of(context)!.offlineText ?? 'Offline'
+                : AppLocalizations.of(context)!.onlineText ?? 'Online',
+            style: const TextStyle(
+              color: Colors.black87,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            statusSubtitle,
+            style: TextStyle(
+              color: Colors.grey[600],
+              fontSize: 12,
+              fontWeight: FontWeight.normal,
+            ),
           ),
         ],
-        child: BlocBuilder<MapScreenBloc, MapScreenState>(
-          builder: (context, state) {
-            final bloc = context.read<MapScreenBloc>();
-            final isOnline = state.isOnline;
-            final isOffline = !isOnline;
-            final isProcessing = state.isProcessing;
-            final statusSubtitle = state.isProcessing
-                ? 'Updating status...'
-                : (isOffline
-                    ? 'You are currently offline'
-                    : 'You are available to accept rides');
-            return Scaffold(
-              appBar: AppBar(
-                elevation: 0,
-                backgroundColor: Colors.white,
-                centerTitle: false,
-                title: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isOffline
-                          ? AppLocalizations.of(context)!.offlineText ??
-                              'Offline'
-                          : AppLocalizations.of(context)!.onlineText ??
-                              'Online',
-                      style: const TextStyle(
-                        color: Colors.black87,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      statusSubtitle,
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 12,
-                        fontWeight: FontWeight.normal,
-                      ),
-                    ),
-                  ],
-                ),
-                actions: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16.0),
-                    child: _buildStatusToggle(bloc, isOnline, isProcessing),
-                  ),
-                ],
-              ),
-              drawer: const DrawerProvider(),
-              body: Stack(
-                children: <Widget>[
-                  _currentLocation == null
-                      ? Container(
-                          color: Colors.grey.shade200,
-                          alignment: Alignment.center,
-                          child: const Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              CircularProgressIndicator(),
-                              SizedBox(height: 12),
-                              Text(
-                                'Fetching your location…',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.black54,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : GoogleMap(
-                          zoomControlsEnabled: false,
-                          mapType: MapType.normal,
-                          initialCameraPosition: _initialCameraPosition,
-                          markers: _markers,
-                          style: mapStyle,
-                          onMapCreated: (GoogleMapController controller) async {
-                            if (!_mapController.isCompleted) {
-                              _mapController.complete(controller);
-                            }
-                            mapStyleController = controller;
-                            controller.animateCamera(
-                              CameraUpdate.newCameraPosition(
-                                CameraPosition(
-                                  target: _currentLocation!,
-                                  zoom: 17,
-                                ),
-                              ),
-                            );
-                          },
-                          myLocationEnabled: true,
-                          myLocationButtonEnabled: false,
-                        ),
-
-                  // Location Button
-                  Positioned(
-                    right: 16,
-                    bottom: isOffline ? 250 : 100,
-                    child: FloatingActionButton.small(
-                      heroTag: 'locationButton',
-                      backgroundColor: Colors.white,
-                      elevation: 2,
-                      onPressed: () async {
-                        if (_currentLocation != null &&
-                            _mapController.isCompleted) {
-                          final GoogleMapController controller =
-                              await _mapController.future;
-                          controller.animateCamera(
-                            CameraUpdate.newCameraPosition(
-                              CameraPosition(
-                                target: _currentLocation!,
-                                zoom: 18,
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                      child: Icon(
-                        Icons.my_location_rounded,
-                        color: kMainColor,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-
-                  if (isOffline)
-                    Positioned(
-                      bottom: 20,
-                      left: 0,
-                      right: 0,
-                      child: _buildStatsSummaryCard(),
-                    ),
-                ],
-              ),
-              floatingActionButton: isOnline
-                  ? FloatingActionButton.extended(
-                      onPressed: () {
-                        context.push("/ride/new");
-                      },
-                      backgroundColor: kMainColor,
-                      foregroundColor: Colors.white,
-                      elevation: 2,
-                      icon: const Icon(Icons.list_alt_rounded,
-                          color: Colors.white),
-                      label: const Text('New Rides',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                    )
-                  : null,
-              floatingActionButtonLocation:
-                  FloatingActionButtonLocation.centerFloat,
-            );
-          },
-        ),
       ),
+      actions: <Widget>[
+        _buildStatusToggle(bloc, isOnline, isProcessing),
+      ],
     );
   }
 
   Widget _buildStatusToggle(
-      MapScreenBloc bloc, bool isOnline, bool isProcessing) {
+      MapScreenBloc bloc, bool isOnline, bool isProcessing)
+  {
     final isOffline = !isOnline;
     final label = isOffline
         ? AppLocalizations.of(context)!.goOnline ?? 'Go Online'
         : AppLocalizations.of(context)!.goOffline ?? 'Go Offline';
-    final icon =
-        isOffline ? Icons.play_circle_fill_rounded : Icons.stop_circle_rounded;
     final backgroundColor = isOffline ? kMainColor : const Color(0xffff3939);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      child: ElevatedButton(
-        onPressed: () {
-          if (isProcessing) return;
-          bloc.add(ToggleDriverOnline());
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+    return Padding(
+      padding: const EdgeInsets.only(right: 16.0),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        child: ElevatedButton(
+          onPressed: () {
+            if (isProcessing) return;
+            bloc.add(ToggleDriverOnline());
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: backgroundColor,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!isProcessing) ...[
-              Icon(icon, size: 16),
-              const SizedBox(width: 6),
-            ] else ...[
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!isProcessing) ...[
+                Icon(isOffline ? Icons.play_circle_fill_rounded : Icons.stop_circle_rounded, size: 16),
+                const SizedBox(width: 6),
+              ] else ...[
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                isProcessing ? 'Please wait' : label,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(width: 6),
             ],
-            Text(
-              isProcessing ? 'Please wait' : label,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+
+  // Widget _buildStatusToggle(
+  //     MapScreenBloc bloc, bool isOnline, bool isProcessing)
+  // {
+  //   final isOffline = !isOnline;
+  //   final label = isOffline
+  //       ? AppLocalizations.of(context)!.goOnline ?? 'Go Online'
+  //       : AppLocalizations.of(context)!.goOffline ?? 'Go Offline';
+  //   final backgroundColor = Colors.transparent;
+  //
+  //
+  //   return AnimatedContainer(
+  //     duration: const Duration(milliseconds: 300),
+  //     child: Container(
+  //       decoration: BoxDecoration(
+  //         borderRadius: BorderRadius.circular(20),
+  //         border: Border.all(
+  //           color: isOffline ? const Color(0xFF10B981) : const Color(0xFFEF4444)
+  //         )
+  //         // boxShadow: [
+  //         //   BoxShadow(
+  //         //     color: backgroundColor.withOpacity(0.4),
+  //         //     blurRadius: 12,
+  //         //     offset: const Offset(0, 4),
+  //         //   ),
+  //         // ],
+  //       ),
+  //       // child: ElevatedButton(
+  //       //   onPressed: () {
+  //       //     if (isProcessing) return;
+  //       //     bloc.add(ToggleDriverOnline());
+  //       //   },
+  //       //   style: ElevatedButton.styleFrom(
+  //       //     backgroundColor: backgroundColor,
+  //       //     foregroundColor: Colors.white,
+  //       //     elevation: 0,
+  //       //     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+  //       //     shape: RoundedRectangleBorder(
+  //       //       borderRadius: BorderRadius.circular(20),
+  //       //     ),
+  //       //   ),
+  //       child: GestureDetector(
+  //         onTap: () {
+  //           if (isProcessing) return;
+  //           bloc.add(ToggleDriverOnline());
+  //         },
+  //         child: Container(
+  //           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+  //           decoration: BoxDecoration(
+  //             color: backgroundColor,
+  //             shape: BoxShape.rectangle,
+  //             borderRadius: BorderRadius.circular(20),
+  //           ),
+  //           child: Row(
+  //             mainAxisSize: MainAxisSize.min,
+  //             children: [
+  //               if (!isProcessing) ...[
+  //                 Container(
+  //                   padding: const EdgeInsets.all(2),
+  //                   decoration: BoxDecoration(
+  //                     color: Colors.white.withOpacity(0.25),
+  //                     shape: BoxShape.circle,
+  //                   ),
+  //                   child: Icon(
+  //                     isOffline ? Icons.play_arrow_rounded : Icons.stop_rounded,
+  //                     size: 16,
+  //                     color: isOffline ? Colors.white : Colors.white,
+  //                   ),
+  //                 ),
+  //                 const SizedBox(width: 8),
+  //               ] else ...[
+  //                 const SizedBox(
+  //                   width: 18,
+  //                   height: 18,
+  //                   child: CircularProgressIndicator(
+  //                     strokeWidth: 2.5,
+  //                     valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+  //                   ),
+  //                 ),
+  //                 const SizedBox(width: 4),
+  //               ],
+  //               Text(
+  //                 isProcessing ? 'Updating...' : label,
+  //                 style: const TextStyle(
+  //                   fontWeight: FontWeight.w700,
+  //                   fontSize: 12,
+  //                   letterSpacing: 0.3,
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _buildStatsSummaryCard() {
     return Container(
@@ -535,10 +881,7 @@ class _AccountPageState extends State<AccountPage> {
             ),
             child: Center(
               child: TextButton.icon(
-                onPressed: () {
-                  context.push("/insights");
-                  // Navigator.pushNamed(context, PageRoutes.insightPage);
-                },
+                onPressed: () => context.push("/insights"),
                 icon: Icon(
                   Icons.analytics_outlined,
                   size: 16,
@@ -557,14 +900,6 @@ class _AccountPageState extends State<AccountPage> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildDivider() {
-    return Container(
-      height: 40,
-      width: 1,
-      color: Colors.grey[300],
     );
   }
 
@@ -605,6 +940,14 @@ class _AccountPageState extends State<AccountPage> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildDivider() {
+    return Container(
+      height: 40,
+      width: 1,
+      color: Colors.grey[300],
     );
   }
 }
