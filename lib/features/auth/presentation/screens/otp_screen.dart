@@ -114,86 +114,6 @@ class _OtpScreenState extends State<OtpScreen> {
 
   String get _otp => _controllers.map((c) => c.text).join();
 
-  Future<void> _prefetchDriverProfile() async {
-    try {
-      final cachedId = await SharedPrefHelper.getUserProfileID();
-      if (cachedId.isNotEmpty) {
-        print('🔁 Driver ID already cached: $cachedId');
-        return;
-      }
-
-      final token = await SharedPrefHelper.getAuthToken();
-      if (token == null || token.isEmpty) {
-        print('⚠️ No auth token available, cannot prefetch profile.');
-        return;
-      }
-
-      final mobile = widget.phone?.isNotEmpty == true
-          ? widget.phone!
-          : await SharedPrefHelper.getUserMobile();
-      if (mobile.isEmpty) {
-        print('⚠️ No phone number available to fetch profile.');
-        return;
-      }
-
-      final response = await http.get(
-        Uri.parse(ApiEndpoints.fetchProfile(mobile)),
-        headers: {
-          "Authorization": "Bearer $token",
-          "accept": "application/json",
-        },
-      );
-
-      print('👤 Prefetch profile status: ${response.statusCode}');
-      print('👤 Prefetch profile body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final user = data;
-        await SharedPrefHelper.saveUserProfile(
-          name: user["name"] ?? "",
-          phone: user["phoneNumber"] ?? "",
-          email: user["email"] ?? "",
-          vehicleType: user["vehicleType"] ?? "",
-          gender: user["gender"] ?? "",
-          dob: user["dateOfBirth"] ?? "",
-          address: user["detailedAddress"] ?? "",
-          city: user["city"] ?? "",
-          state: user["state"] ?? "",
-          country: user["country"] ?? "",
-          profileId: user['id']?.toString() ?? "",
-          vehicleId: _extractVehicleId(user),
-        );
-        final savedId = await SharedPrefHelper.getUserProfileID();
-        final fcmToken = await SharedPrefHelper.getFcmToken();
-        print('✅ Prefetched driver ID: $savedId');
-        authBloc.add(UpdateFcmToken(user['id'],fcmToken!));
-      } else {
-        print('⚠️ Prefetch profile failed: ${response.body}');
-      }
-    } catch (e) {
-      print('❌ Prefetch profile error: $e');
-    }
-  }
-
-  String _extractVehicleId(dynamic user) {
-    try {
-      final vehicles = user?['vehicles'];
-      if (vehicles is List && vehicles.isNotEmpty) {
-        final first = vehicles.first;
-        if (first is Map<String, dynamic>) {
-          return (first['vehicleId'] ??
-                  first['id'] ??
-                  first['vehicle_id'] ??
-                  '')
-              .toString();
-        }
-      }
-    } catch (e) {
-      print('⚠️ Unable to parse vehicleId: $e');
-    }
-    return '';
-  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -227,14 +147,11 @@ class _OtpScreenState extends State<OtpScreen> {
             });
           }
           if (state is OtpVerifiedSuccess) {
-            await _prefetchDriverProfile();
             if (state.isNewUser) {
-              context.push("/login/registration",
-                  extra: {"mobile": widget.phone ?? ""});
+              context.push("/login/registration");
             } else {
-              context.go("/account",extra: {
-                "mobile": widget.phone ?? ""
-              });
+              authBloc.add(FetchUserProfile(widget.phone.toString()));
+              context.go("/account");
             }
           }
         },

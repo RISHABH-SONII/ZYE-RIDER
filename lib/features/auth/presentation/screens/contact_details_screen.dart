@@ -634,7 +634,6 @@ import 'package:flutter/services.dart';
 import 'package:zye_rides/features/auth/presentation/service/register_model.dart';
 
 class ContactDetailsScreen extends StatefulWidget {
-
   const ContactDetailsScreen({super.key});
 
   @override
@@ -689,7 +688,9 @@ class RegisterFormState extends State<RegisterForm> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _dobController = TextEditingController();
-  final TextEditingController _addressController = TextEditingController(text: 'No. 12, MG Road, Indiranagar');
+  final TextEditingController _addressController =
+      TextEditingController(text: 'No. 12, MG Road, Indiranagar');
+
 // Add controllers
   final TextEditingController _vehicleModelController = TextEditingController();
   final TextEditingController _vehicleRegNoController = TextEditingController();
@@ -698,18 +699,25 @@ class RegisterFormState extends State<RegisterForm> {
   bool _isGenderDropdownOpen = false;
 
   String? _nameError;
+  String? _genderError;
   String? _phoneError;
   String? _emailError;
+  String? _dobError;
+  String? _addressError;
   String? _selectedVehicleType;
   String? _vehicleError;
-  // Add errors
   String? _vehicleModelError;
   String? _vehicleRegError;
+  String? _govIdError;
+  String? _driveLicenseError;
+  String? _insuranceError;
+  String? _carPhotoWithNumberPlateError;
+  String? _rcBookError;
+  String? _businessLicenseError;
+  String? _tradeLicenseError;
+  String? _uploadPhotoError;
 
   String? _selectedGender;
-
-  // Track if dropdown is open
-  bool _isDropdownOpen = false;
 
   @override
   void initState() {
@@ -721,15 +729,32 @@ class RegisterFormState extends State<RegisterForm> {
   @override
   void dispose() {
     _nameController.dispose();
-    _emailController.dispose();
     _phoneController.dispose();
+    _emailController.dispose();
     _dobController.dispose();
+    _addressController.dispose();
+    _vehicleModelController.dispose();
+    _vehicleRegNoController.dispose();
 
     _nameError = null;
+    _genderError = null;
     _phoneError = null;
     _emailError = null;
     _selectedVehicleType = null;
     _vehicleError = null;
+    _dobError = null;
+    _addressError = null;
+    _vehicleModelError = null;
+    _vehicleRegError = null;
+    _govIdError = null;
+    _driveLicenseError = null;
+    _insuranceError = null;
+    _carPhotoWithNumberPlateError = null;
+    _rcBookError = null;
+    _businessLicenseError = null;
+    _tradeLicenseError = null;
+    _uploadPhotoError = null;
+
     super.dispose();
   }
 
@@ -739,6 +764,7 @@ class RegisterFormState extends State<RegisterForm> {
       _phoneController.text = savedPhone;
     });
   }
+
   // File tracking - store both file names and File objects
   final Map<String, String?> _fileNames = {
     'photo': null,
@@ -798,6 +824,8 @@ class RegisterFormState extends State<RegisterForm> {
       _nameError =
           _nameController.text.trim().isEmpty ? 'Please enter your name' : null;
 
+      _genderError = _selectedGender == null ? "Please select gender" : null;
+
       // Phone validation
       if (_phoneController.text.trim().isEmpty) {
         _phoneError = 'Please enter your phone number';
@@ -808,8 +836,16 @@ class RegisterFormState extends State<RegisterForm> {
       }
 
       // Email validation (optional but must be valid if provided)
-      _emailError = !_validateEmail(_emailController.text.trim())
+      _emailError = _validateEmail(_emailController.text.trim())
           ? 'Please enter a valid email address'
+          : null;
+
+      _dobError = _dobController.text.trim().isEmpty
+          ? 'Please enter date of birth'
+          : null;
+
+      _addressError = _addressController.text.trim().isEmpty
+          ? 'Please enter your address'
           : null;
 
       // Vehicle type validation
@@ -823,6 +859,37 @@ class RegisterFormState extends State<RegisterForm> {
       _vehicleRegError = _vehicleRegNoController.text.trim().isEmpty
           ? 'Enter registration number'
           : null;
+
+      _govIdError = (_fileNames["govtID"] == null && _files["govtID"] == null)
+          ? "Please upload the government Id proof"
+          : null;
+      _driveLicenseError =
+          (_fileNames["licence"] == null && _files["licence"] == null)
+              ? "Please upload your driving license"
+              : null;
+      _insuranceError =
+          (_fileNames["insurance"] == null && _files["insurance"] == null)
+              ? "Please upload insurance document"
+              : null;
+      _carPhotoWithNumberPlateError =
+          (_fileNames["carPhoto"] == null && _files["carPhoto"] == null)
+              ? "Please upload vehicle picture with number plate"
+              : null;
+      _rcBookError = (_fileNames["rc"] == null && _files["rc"] == null)
+          ? "Please upload vehicle's registration certificate"
+          : null;
+      _businessLicenseError = (_fileNames["businessLicense"] == null &&
+              _files["businessLicense"] == null)
+          ? "Please upload business license document"
+          : null;
+      _tradeLicenseError =
+          (_fileNames["tradeLicense"] == null && _files["tradeLicense"] == null)
+              ? "Please upload trade license document"
+              : null;
+      _uploadPhotoError =
+          (_fileNames["photo"] == null && _files["photo"] == null)
+              ? "Please upload your picture"
+              : null;
     });
   }
 
@@ -835,19 +902,18 @@ class RegisterFormState extends State<RegisterForm> {
       firstDate: DateTime(1950),
       lastDate: DateTime(DateTime.now().year - 18, 12, 31),
       helpText: "Select Date of Birth",
-
       builder: (context, child) {
         return Theme(
           data: ThemeData(
             colorScheme: ColorScheme.light(
-              primary: theme.primaryColor,                 // Header background
-              onPrimary: Colors.white,                     // Header text color
-              onSurface: Colors.black87,                   // Body text color
+              primary: theme.primaryColor, // Header background
+              onPrimary: Colors.white, // Header text color
+              onSurface: Colors.black87, // Body text color
             ),
             dialogBackgroundColor: const Color(0xFFF5F7FA), // Dialog BG
             textButtonTheme: TextButtonThemeData(
               style: TextButton.styleFrom(
-                foregroundColor: theme.primaryColor,        // OK/CANCEL button color
+                foregroundColor: theme.primaryColor, // OK/CANCEL button color
                 textStyle: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -863,7 +929,7 @@ class RegisterFormState extends State<RegisterForm> {
     if (picked != null) {
       setState(() {
         _dobController.text =
-        "${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
+            "${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
       });
     }
   }
@@ -903,7 +969,6 @@ class RegisterFormState extends State<RegisterForm> {
     }).join(' ');
   }
 
-
   Future<void> _updateProfile() async {
     // Validate form fields
     if (_nameController.text.isEmpty ||
@@ -922,8 +987,7 @@ class RegisterFormState extends State<RegisterForm> {
         _files["carPhoto"] == null ||
         _files["rc"] == null ||
         _files["businessLicense"] == null ||
-        _files["tradeLicense"] == null
-    ) {
+        _files["tradeLicense"] == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Please fill all required fields'),
@@ -951,7 +1015,6 @@ class RegisterFormState extends State<RegisterForm> {
       deviceDetails: "",
       vehicleModel: _vehicleModelController.text.trim(),
       vehicleRegNo: _vehicleRegNoController.text.trim(),
-
       govtId: _files["govtID"],
       drivingLicense: _files["licence"],
       insurance: _files["insurance"],
@@ -1037,6 +1100,7 @@ class RegisterFormState extends State<RegisterForm> {
                     _buildNeumorphicField(
                       label: AppLocalizations.of(context)!.dateOfBirth!,
                       iconData: Icons.calendar_month,
+                      errorText: _dobError,
                       child: TextField(
                         controller: _dobController,
                         style: const TextStyle(fontSize: 15),
@@ -1055,7 +1119,6 @@ class RegisterFormState extends State<RegisterForm> {
                       ),
                     ),
                     const SizedBox(height: 18),
-
 
                     // Phone Field
                     _buildNeumorphicField(
@@ -1106,22 +1169,6 @@ class RegisterFormState extends State<RegisterForm> {
                       ),
                     ),
                     const SizedBox(height: 18),
-
-                    // Vehicle Type Field (Label)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4.0, bottom: 8.0),
-                      child: Text(
-                        AppLocalizations.of(context)!.vehicleType!,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color:
-                              Theme.of(context).primaryColor.withOpacity(0.8),
-                        ),
-                      ),
-                    ),
-
-                    // Custom Vehicle Dropdown
                     _buildCustomVehicleDropdown(),
                     const SizedBox(height: 18),
                     // Vehicle Model
@@ -1161,7 +1208,7 @@ class RegisterFormState extends State<RegisterForm> {
                     _buildNeumorphicField(
                       label: AppLocalizations.of(context)!.address!,
                       imagePath: AppImages.icLocation,
-                      // errorText: _emailError,
+                      errorText: _addressError,
                       child: TextField(
                         controller: _addressController,
                         style: const TextStyle(fontSize: 15),
@@ -1178,14 +1225,13 @@ class RegisterFormState extends State<RegisterForm> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
                     const SizedBox(height: 30),
 
                     // Documentation Section
                     Text(
                       AppLocalizations.of(context)
-                          ?.documentation
-                          ?.toUpperCase() ??
+                              ?.documentation
+                              ?.toUpperCase() ??
                           'DOCUMENTATION',
                       style: TextStyle(
                         fontSize: 13,
@@ -1203,6 +1249,7 @@ class RegisterFormState extends State<RegisterForm> {
                           'Government ID',
                       fileName: _fileNames['govtID'],
                       onUpload: () => _pickFile('govtID'),
+                      errorText: _govIdError,
                       primaryColor: Theme.of(context).primaryColor,
                     ),
 
@@ -1212,6 +1259,7 @@ class RegisterFormState extends State<RegisterForm> {
                           'Driving License',
                       fileName: _fileNames['licence'],
                       onUpload: () => _pickFile('licence'),
+                      errorText: _driveLicenseError,
                       primaryColor: Theme.of(context).primaryColor,
                     ),
 
@@ -1221,16 +1269,18 @@ class RegisterFormState extends State<RegisterForm> {
                           'Insurance',
                       fileName: _fileNames['insurance'],
                       onUpload: () => _pickFile('insurance'),
+                      errorText: _insuranceError,
                       primaryColor: Theme.of(context).primaryColor,
                     ),
 
                     DocumentUploadItem(
                       icon: Icons.directions_car,
                       title: AppLocalizations.of(context)
-                          ?.carPhotoWithNumberPlate ??
+                              ?.carPhotoWithNumberPlate ??
                           'Car Photo with Number Plate',
                       fileName: _fileNames['carPhoto'],
                       onUpload: () => _pickFile('carPhoto'),
+                      errorText: _carPhotoWithNumberPlateError,
                       primaryColor: Theme.of(context).primaryColor,
                     ),
 
@@ -1239,45 +1289,39 @@ class RegisterFormState extends State<RegisterForm> {
                       title: AppLocalizations.of(context)?.rc ?? 'RC Book',
                       fileName: _fileNames['rc'],
                       onUpload: () => _pickFile('rc'),
+                      errorText: _rcBookError,
                       primaryColor: Theme.of(context).primaryColor,
                     ),
 
                     DocumentUploadItem(
                       icon: Icons.book,
-                      title: AppLocalizations.of(context)?.businessLicense ?? 'Business License',
+                      title: AppLocalizations.of(context)?.businessLicense ??
+                          'Business License',
                       fileName: _fileNames['businessLicense'],
                       onUpload: () => _pickFile('businessLicense'),
+                      errorText: _businessLicenseError,
                       primaryColor: Theme.of(context).primaryColor,
                     ),
 
                     DocumentUploadItem(
                       icon: Icons.book,
-                      title: AppLocalizations.of(context)?.tradeLicense ?? 'Trade License',
+                      title: AppLocalizations.of(context)?.tradeLicense ??
+                          'Trade License',
                       fileName: _fileNames['tradeLicense'],
                       onUpload: () => _pickFile('tradeLicense'),
+                      errorText: _tradeLicenseError,
                       primaryColor: Theme.of(context).primaryColor,
                     ),
 
                     DocumentUploadItem(
                       icon: Icons.book,
-                      title: AppLocalizations.of(context)?.uploadPhoto ?? 'Upload Photo',
+                      title: AppLocalizations.of(context)?.uploadPhoto ??
+                          'Upload Photo',
                       fileName: _fileNames['photo'],
                       onUpload: () => _pickFile('photo'),
+                      errorText: _uploadPhotoError,
                       primaryColor: Theme.of(context).primaryColor,
                     ),
-
-                    // Vehicle Error Text
-                    if (_vehicleError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4.0, top: 6.0),
-                        child: Text(
-                          _vehicleError!,
-                          style: TextStyle(
-                            color: Colors.red[700],
-                            fontSize: 12.0,
-                          ),
-                        ),
-                      ),
 
                     const SizedBox(height: 20),
 
@@ -1307,22 +1351,19 @@ class RegisterFormState extends State<RegisterForm> {
                         ],
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 16.0),
+                        padding: const EdgeInsets.only(
+                            left: 16.0, right: 16.0, top: 16.0),
                         child: ElevatedButton(
                           onPressed: state is AuthLoading
                               ? null
                               : () async {
-                            setState(() {
-                              _isDropdownOpen = false;
-                            });
-                            _validateFields();
-                            if (_nameError == null &&
-                                _phoneError == null &&
-                                (_emailError == null) &&
-                                _vehicleError == null) {
-                           _updateProfile();
-                            }
-                          },
+                                  setState(() {
+                                    _isGenderDropdownOpen = false;
+                                    _isVehicleDropdownOpen = false;
+                                  });
+                                  _validateFields();
+                                  _updateProfile();
+                                },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Theme.of(context).primaryColor,
                             foregroundColor: Colors.white,
@@ -1334,21 +1375,23 @@ class RegisterFormState extends State<RegisterForm> {
                           ),
                           child: state is AuthLoading
                               ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
                               : Text(
-                            AppLocalizations.of(context)!.continueText!.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
+                                  AppLocalizations.of(context)!
+                                      .continueText!
+                                      .toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
                         ),
                       ),
                     ),
@@ -1405,7 +1448,7 @@ class RegisterFormState extends State<RegisterForm> {
           ),
           child: Padding(
             padding:
-            const EdgeInsets.symmetric(horizontal: 12.0, vertical: 2.0),
+                const EdgeInsets.symmetric(horizontal: 12.0, vertical: 2.0),
             child: Row(
               children: [
                 if (imagePath != null) ...[
@@ -1465,7 +1508,6 @@ class RegisterFormState extends State<RegisterForm> {
           onTap: () {
             setState(() {
               _isGenderDropdownOpen = !_isGenderDropdownOpen;
-              // Close vehicle dropdown if open
               if (_isVehicleDropdownOpen) _isVehicleDropdownOpen = false;
             });
           },
@@ -1496,12 +1538,12 @@ class RegisterFormState extends State<RegisterForm> {
                       // Gender icon
                       _selectedGender == null
                           ? Icon(
-                        Icons.people,
-                        size: 20,
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withOpacity(0.7),
-                      )
+                              Icons.people,
+                              size: 20,
+                              color: Theme.of(context)
+                                  .primaryColor
+                                  .withOpacity(0.7),
+                            )
                           : _getSelectedGenderIcon(),
                       const SizedBox(width: 12),
 
@@ -1537,7 +1579,7 @@ class RegisterFormState extends State<RegisterForm> {
               AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 height:
-                _isGenderDropdownOpen ? _genderOptions.length * 55.0 : 0,
+                    _isGenderDropdownOpen ? _genderOptions.length * 55.0 : 0,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: const BorderRadius.vertical(
@@ -1545,13 +1587,13 @@ class RegisterFormState extends State<RegisterForm> {
                   ),
                   boxShadow: _isGenderDropdownOpen
                       ? [
-                    BoxShadow(
-                      color: Colors.grey.withOpacity(0.1),
-                      offset: const Offset(0, 3),
-                      blurRadius: 6,
-                      spreadRadius: 1,
-                    ),
-                  ]
+                          BoxShadow(
+                            color: Colors.grey.withOpacity(0.1),
+                            offset: const Offset(0, 3),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ]
                       : [],
                 ),
                 child: ClipRRect(
@@ -1632,6 +1674,17 @@ class RegisterFormState extends State<RegisterForm> {
             ],
           ),
         ),
+        if (_genderError != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 4.0, top: 6.0),
+            child: Text(
+              _genderError!,
+              style: TextStyle(
+                color: Colors.red[700],
+                fontSize: 12.0,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1639,7 +1692,7 @@ class RegisterFormState extends State<RegisterForm> {
   // Get icon for selected gender
   Widget _getSelectedGenderIcon() {
     final selectedGender = _genderOptions.firstWhere(
-          (gender) => gender['value'] == _selectedGender,
+      (gender) => gender['value'] == _selectedGender,
       orElse: () => {
         'value': '',
         'icon': Icons.people,
@@ -1664,182 +1717,212 @@ class RegisterFormState extends State<RegisterForm> {
 
   // A modern custom dropdown widget for vehicle selection
   Widget _buildCustomVehicleDropdown() {
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _isDropdownOpen = !_isDropdownOpen;
-        });
-      },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Dropdown header
-          Container(
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: _isDropdownOpen
-                  ? const BorderRadius.vertical(top: Radius.circular(14))
-                  : BorderRadius.circular(14),
-              boxShadow: _isDropdownOpen
-                  ? []
-                  : [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
-                  offset: const Offset(0, 3),
-                  blurRadius: 6,
-                  spreadRadius: 1,
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12.0),
-              child: Row(
-                children: [
-                  // Vehicle icon
-                  _selectedVehicleType == null
-                      ? Icon(
-                    Icons.directions_transit,
-                    size: 20,
-                    color:
-                    Theme.of(context).primaryColor.withOpacity(0.7),
-                  )
-                      : _getSelectedVehicleIcon(),
-                  const SizedBox(width: 12),
-
-                  // Vehicle text
-                  Expanded(
-                    child: Text(
-                      _selectedVehicleType ?? 'Select vehicle type',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: _selectedVehicleType == null
-                            ? Colors.black38
-                            : Colors.black87,
-                      ),
-                    ),
-                  ),
-
-                  // Dropdown indicator
-                  AnimatedRotation(
-                    turns: _isDropdownOpen ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 300),
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: Theme.of(context).primaryColor,
-                      size: 24,
-                    ),
-                  ),
-                ],
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Vehicle Type Field (Label)
+        Padding(
+          padding: const EdgeInsets.only(left: 4.0, bottom: 8.0),
+          child: Text(
+            AppLocalizations.of(context)!.vehicleType!,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).primaryColor.withOpacity(0.8),
             ),
           ),
-
-          // Dropdown items
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            height: _isDropdownOpen ? vehicleOptions.length * 55.0 : 0,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(14),
-              ),
-              boxShadow: _isDropdownOpen
-                  ? [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
-                  offset: const Offset(0, 3),
-                  blurRadius: 6,
-                  spreadRadius: 1,
+        ),
+        // Dropdown header
+        InkWell(
+          onTap: () {
+            setState(() {
+              _isVehicleDropdownOpen = !_isVehicleDropdownOpen;
+              if (_isGenderDropdownOpen) _isGenderDropdownOpen = false;
+            });
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: _isVehicleDropdownOpen
+                      ? const BorderRadius.vertical(top: Radius.circular(14))
+                      : BorderRadius.circular(14),
+                  boxShadow: _isVehicleDropdownOpen
+                      ? []
+                      : [
+                          BoxShadow(
+                            color: Colors.grey.withOpacity(0.1),
+                            offset: const Offset(0, 3),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ],
                 ),
-              ]
-                  : [],
-            ),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(14),
-              ),
-              child: SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: Column(
-                  children: vehicleOptions.map((vehicle) {
-                    final bool isSelected =
-                        _selectedVehicleType == vehicle['value'];
-                    return InkWell(
-                      onTap: () {
-                        setState(() {
-                          _selectedVehicleType = vehicle['value'];
-                          _isDropdownOpen = false;
-                          _vehicleError = null;
-                        });
-                      },
-                      child: Container(
-                        height: 55,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? vehicle['color'].withOpacity(0.1)
-                              : Colors.white,
-                          border: Border(
-                            bottom: BorderSide(
-                              color: Colors.grey.withOpacity(0.1),
-                              width: 1,
-                            ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                  child: Row(
+                    children: [
+                      // Vehicle icon
+                      _selectedVehicleType == null
+                          ? Icon(
+                              Icons.directions_transit,
+                              size: 20,
+                              color: Theme.of(context)
+                                  .primaryColor
+                                  .withOpacity(0.7),
+                            )
+                          : _getSelectedVehicleIcon(),
+                      const SizedBox(width: 12),
+
+                      // Vehicle text
+                      Expanded(
+                        child: Text(
+                          _selectedVehicleType ?? 'Select vehicle type',
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: _selectedVehicleType == null
+                                ? Colors.black38
+                                : Colors.black87,
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                color: vehicle['color'].withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(
-                                vehicle['icon'],
-                                color: vehicle['color'],
-                                size: 18,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Text(
-                              vehicle['value'],
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: isSelected
-                                    ? vehicle['color']
-                                    : Colors.black87,
-                              ),
-                            ),
-                            const Spacer(),
-                            if (isSelected)
-                              Icon(
-                                Icons.check_circle,
-                                color: vehicle['color'],
-                                size: 20,
-                              ),
-                          ],
+                      ),
+
+                      // Dropdown indicator
+                      AnimatedRotation(
+                        turns: _isVehicleDropdownOpen ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 300),
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: Theme.of(context).primaryColor,
+                          size: 24,
                         ),
                       ),
-                    );
-                  }).toList(),
+                    ],
+                  ),
                 ),
+              ),
+              // Dropdown items
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                height:
+                    _isVehicleDropdownOpen ? vehicleOptions.length * 55.0 : 0,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(14),
+                  ),
+                  boxShadow: _isVehicleDropdownOpen
+                      ? [
+                          BoxShadow(
+                            color: Colors.grey.withOpacity(0.1),
+                            offset: const Offset(0, 3),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : [],
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(14),
+                  ),
+                  child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: Column(
+                      children: vehicleOptions.map((vehicle) {
+                        final bool isSelected =
+                            _selectedVehicleType == vehicle['value'];
+                        return InkWell(
+                          onTap: () {
+                            setState(() {
+                              _selectedVehicleType = vehicle['value'];
+                              _isVehicleDropdownOpen = false;
+                              _vehicleError = null;
+                            });
+                          },
+                          child: Container(
+                            height: 55,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? vehicle['color'].withOpacity(0.1)
+                                  : Colors.white,
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: Colors.grey.withOpacity(0.1),
+                                  width: 1,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: vehicle['color'].withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(
+                                    vehicle['icon'],
+                                    color: vehicle['color'],
+                                    size: 18,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Text(
+                                  vehicle['value'],
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    color: isSelected
+                                        ? vehicle['color']
+                                        : Colors.black87,
+                                  ),
+                                ),
+                                const Spacer(),
+                                if (isSelected)
+                                  Icon(
+                                    Icons.check_circle,
+                                    color: vehicle['color'],
+                                    size: 20,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_vehicleError != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 4.0, top: 6.0),
+            child: Text(
+              _vehicleError!,
+              style: TextStyle(
+                color: Colors.red[700],
+                fontSize: 12.0,
               ),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 
   // Get icon for selected vehicle
   Widget _getSelectedVehicleIcon() {
     final selectedVehicle = vehicleOptions.firstWhere(
-          (vehicle) => vehicle['value'] == _selectedVehicleType,
+      (vehicle) => vehicle['value'] == _selectedVehicleType,
       orElse: () => {
         'value': '',
         'icon': Icons.directions_transit,
@@ -1863,13 +1946,13 @@ class RegisterFormState extends State<RegisterForm> {
   }
 }
 
-
 class DocumentUploadItem extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? fileName;
   final VoidCallback onUpload;
   final Color primaryColor;
+  final String? errorText;
 
   const DocumentUploadItem({
     super.key,
@@ -1878,84 +1961,101 @@ class DocumentUploadItem extends StatelessWidget {
     required this.fileName,
     required this.onUpload,
     required this.primaryColor,
+    this.errorText,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            offset: const Offset(0, 3),
-            blurRadius: 6,
-            spreadRadius: 1,
-          ),
-          const BoxShadow(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
             color: Colors.white,
-            offset: Offset(-3, -3),
-            blurRadius: 6,
-            spreadRadius: 1,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.1),
+                offset: const Offset(0, 3),
+                blurRadius: 6,
+                spreadRadius: 1,
+              ),
+              const BoxShadow(
+                color: Colors.white,
+                offset: Offset(-3, -3),
+                blurRadius: 6,
+                spreadRadius: 1,
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14.0),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: primaryColor.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                color: primaryColor,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 14,
-                    ),
+          child: Padding(
+            padding: const EdgeInsets.all(14.0),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: primaryColor.withOpacity(0.1),
+                    shape: BoxShape.circle,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    fileName ?? 'Not uploaded yet',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[600],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Icon(
+                    icon,
+                    color: primaryColor,
+                    size: 20,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        fileName ?? 'Not uploaded yet',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey[600],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: onUpload,
+                  icon: Icon(
+                    Icons.upload_file,
+                    color: primaryColor,
+                    size: 22,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
             ),
-            IconButton(
-              onPressed: onUpload,
-              icon: Icon(
-                Icons.upload_file,
-                color: primaryColor,
-                size: 22,
-              ),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-            ),
-          ],
+          ),
         ),
-      ),
+        if (errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 4.0, top: 6.0),
+            child: Text(
+              errorText!,
+              style: TextStyle(
+                color: Colors.red[700],
+                fontSize: 12.0,
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 }
