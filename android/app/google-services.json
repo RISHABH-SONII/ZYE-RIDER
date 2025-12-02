@@ -1,13 +1,51 @@
 {
   "project_info": {
-    "project_number": "559202930852",
-    "project_id": "zye-riderapp-notification",
-    "storage_bucket": "zye-riderapp-notification.firebasestorage.app"
+    "project_number": "39730944783",
+    "project_id": "zye-ride-notification-prod",
+    "storage_bucket": "zye-ride-notification-prod.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:559202930852:android:9471fa56bad7ac486a9631",
+        "mobilesdk_app_id": "1:39730944783:android:d2e26fa0c10c615fb2fc7a",
+        "android_client_info": {
+          "package_name": "com.consumer.zye"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkI978GQG5GW0Sn7DukqQRS1DZHKjivdg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:39730944783:android:02a3989e4dc77522b2fc7a",
+        "android_client_info": {
+          "package_name": "com.example.zye"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkI978GQG5GW0Sn7DukqQRS1DZHKjivdg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:39730944783:android:bcbc8f39587e351ab2fc7a",
         "android_client_info": {
           "package_name": "com.hyperdock.zye_rides"
         }
@@ -15,7 +53,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAfrR948on_OnofzGdWdwH4XfcU8CFv6gU"
+          "current_key": "AIzaSyCkI978GQG5GW0Sn7DukqQRS1DZHKjivdg"
         }
       ],
       "services": {

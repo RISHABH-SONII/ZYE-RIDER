@@ -53,10 +53,11 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAfrR948on_OnofzGdWdwH4XfcU8CFv6gU',
-    appId: '1:559202930852:android:9471fa56bad7ac486a9631',
-    messagingSenderId: '559202930852',
-    projectId: 'zye-riderapp-notification',
-    storageBucket: 'zye-riderapp-notification.firebasestorage.app',
+    apiKey: 'AIzaSyCkI978GQG5GW0Sn7DukqQRS1DZHKjivdg',
+    appId: '1:39730944783:android:bcbc8f39587e351ab2fc7a',
+    messagingSenderId: '39730944783',
+    projectId: 'zye-ride-notification-prod',
+    storageBucket: 'zye-ride-notification-prod.firebasestorage.app',
   );
+
 }
