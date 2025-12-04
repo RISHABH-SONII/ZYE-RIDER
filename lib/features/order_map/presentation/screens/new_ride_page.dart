@@ -1,7 +1,7 @@
 // import 'dart:async';
 
 // import 'package:animation_wrappers/animation_wrappers.dart';
-// import 'package:zye_rides/Account/UI/account_page.dart';
+// import 'package:zye_rides/Account/UI/map_screen_page.dart';
 // import 'package:zye_rides/Locale/locales.dart';
 // import 'package:zye_rides/OrderMapBloc/order_map_bloc.dart';
 // import 'package:zye_rides/OrderMapBloc/order_map_state.dart';
@@ -492,7 +492,12 @@ class NewDeliveryBodyState extends State<NewDeliveryBody> {
   ];
 
   @override
-  void initState() async {
+  void initState() {
+    super.initState();
+    loadResources();
+  }
+
+  void loadResources() async {
     rootBundle.loadString('images/map_style.txt').then((string) {
       mapStyle = string;
     });

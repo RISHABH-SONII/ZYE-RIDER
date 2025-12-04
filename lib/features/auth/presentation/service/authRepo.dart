@@ -64,7 +64,7 @@
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:zye_rides/core/constants/api_endpoints.dart';
-import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
+import 'package:zye_rides/core/helpers/shared_pref_helper.dart';
 import 'package:zye_rides/features/auth/presentation/service/register_model.dart';
 
 class AuthRepository {

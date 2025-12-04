@@ -38,6 +38,8 @@ dependencies:
   fluttertoast: ^8.2.8
   dio: ^5.9.0
   cherry_toast: ^1.13.0
+  geocoding: ^3.0.0
+  audioplayers: ^5.2.1
 
 
 
@@ -79,3 +81,4 @@ flutter:
     - assets/images/account/
     - assets/images/icons/
     - assets/images/custom/
+    - assets/sounds/alert-33762.mp3

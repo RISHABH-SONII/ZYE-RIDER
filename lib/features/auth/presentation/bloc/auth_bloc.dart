@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:zye_rides/core/constants/api_endpoints.dart';
 import 'package:zye_rides/features/auth/presentation/service/authRepo.dart';
 
-import '../../../../core/helpers/shared_pref_helper/shared_pref_helper.dart';
+import '../../../../core/helpers/shared_pref_helper.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/loading_screen_OL.dart';
 import '../../data/repositories/auth_impl_repo.dart';
@@ -140,7 +140,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             name: user.name ?? "",
             phone: user.phoneNumber ?? "",
             email: user.email ?? "",
-            vehicleType: user.vehicles.toString() ?? "",
+            vehicleType: user.vehicles?[0].model ?? "",
             gender: user.gender ?? "",
             dob: user.dateOfBirth ?? "",
             address: user.detailedAddress ?? "",
@@ -148,7 +148,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             state: user.state ?? "",
             country: user.country ?? "",
             profileId: user.id?.toString() ?? "",
-            vehicleId: _extractVehicleId(user),
+            vehicleId: user.vehicles?[0].registrationNumber ?? "",
+            isDocumentUploaded: (user.documentUrls != null && user.documentUrls!.isNotEmpty),
+            // isDocumentUploaded: user.documentUrls?.isNotEmpty ?? false,
           );
           final savedId = await SharedPrefHelper.getUserProfileID();
           final fcmToken = await SharedPrefHelper.getFcmToken();
@@ -157,61 +159,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           LoadingScreenOL().hide();
         },
       );
-
-      // final response = await http.get(
-      //   Uri.parse('${ApiEndpoints.fetchProfile}/$mobile'),
-      //   headers: {
-      //     "Authorization": "Bearer $token",
-      //     "accept": "application/json",
-      //   },
-      // );
-
-      // print('👤 Prefetch profile status: ${response.statusCode}');
-      // print('👤 Prefetch profile body: ${response.body}');
-      //
-      // if (response.statusCode == 200) {
-      //   final data = jsonDecode(response.body);
-      //   final user = data;
-      //   await SharedPrefHelper.saveUserProfile(
-      //     name: user["name"] ?? "",
-      //     phone: user["phoneNumber"] ?? "",
-      //     email: user["email"] ?? "",
-      //     vehicleType: user["vehicleType"] ?? "",
-      //     gender: user["gender"] ?? "",
-      //     dob: user["dateOfBirth"] ?? "",
-      //     address: user["detailedAddress"] ?? "",
-      //     city: user["city"] ?? "",
-      //     state: user["state"] ?? "",
-      //     country: user["country"] ?? "",
-      //     profileId: user['id']?.toString() ?? "",
-      //     vehicleId: _extractVehicleId(user),
-      //   );
-      //   final savedId = await SharedPrefHelper.getUserProfileID();
-      //   final fcmToken = await SharedPrefHelper.getFcmToken();
-      //   print('✅ Prefetched driver ID: $savedId');
-      //   add(UpdateFcmToken(user['id'], fcmToken!));
-      // } else {
-      //   print('⚠️ Prefetch profile failed: ${response.body}');
-      // }
     } catch (e) {
       print('❌ Prefetch profile error: $e');
     }
-  }
-
-  String _extractVehicleId(dynamic user) {
-    try {
-      final vehicles = user?['vehicles'];
-      if (vehicles is List && vehicles.isNotEmpty) {
-        final first = vehicles.first;
-        if (first is Map<String, dynamic>) {
-          return (first['vehicleId'] ?? first['id'] ?? first['vehicle_id'] ?? '')
-              .toString();
-        }
-      }
-    } catch (e) {
-      print('⚠️ Unable to parse vehicleId: $e');
-    }
-    return '';
   }
 
   Future<void> _updateFcmToken(UpdateFcmToken event, Emitter<AuthState> emit) async {
@@ -232,21 +182,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       "fcmToken": fcmToken,
       "platform": Platform.isAndroid ? "ANDROID" : "IOS",
       "deviceInfo": "deviceInfo",
-      'auth': event.token.trim(),
     });
 
     try {
       final response = await http.post(Uri.parse(ApiEndpoints.registerFcmToken),
           headers: {
-            'Content-Type': 'application/json; charset=UTF-8',
+            'Content-Type': 'application/json',
             'Authorization': 'Bearer ${event.token}',
             'Accept-Language': 'en',
           },
           body: body);
 
+      print("📥 Raw Status Code: ${response.statusCode}");
+      print("📥 Raw Body: ${response.body}");
+
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final decodedResponse = jsonDecode(response.body);
-        print("✅ FCM token registered successfully:");
+        print("✅ FCM token registered successfully: ${response.body}");
+      } else {
+        print("❌ Failed to register: ${response.statusCode}");
       }
     } catch (e) {
       print("⚠️ Exception while registering FCM token: $e");

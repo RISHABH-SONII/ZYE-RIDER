@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
 import 'package:zye_rides/features/driver_partner_profile/presentation/helper/updateProfile_model.dart';
 
 abstract class ProfileEvent extends Equatable {
@@ -14,6 +15,13 @@ class UpdateProfileEvent extends ProfileEvent {
 
   @override
   List<Object?> get props => [request];
+}
+
+class FetchUserProfile extends ProfileEvent {
+  final String phone;
+  final BuildContext context;
+
+  const FetchUserProfile(this.phone, this.context);
 }
 
 class ResetProfileEvent extends ProfileEvent {

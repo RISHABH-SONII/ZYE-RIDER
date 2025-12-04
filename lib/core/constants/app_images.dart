@@ -11,9 +11,8 @@ class AppImages {
 
 
 
-
   static const String profile = '$images/profile.png';
-  static const String deliveryMan = '$images/deliveryman.png';
+  static const String cabMarker = '$images/cabMarker.png';
   static const String mapPin = '$images/map_pin.png';
 
 

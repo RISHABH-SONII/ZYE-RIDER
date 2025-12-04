@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 import 'package:zye_rides/features/about_us/presentation/screens/about_us_page.dart';
-import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:zye_rides/features/add_to_bank/presentation/screens/addtobank_page.dart';
 import 'package:zye_rides/features/auth/presentation/screens/contact_details_screen.dart';
 // -------------------------
@@ -14,6 +13,7 @@ import 'package:zye_rides/features/chat/presentation/screens/chat_page.dart';
 import 'package:zye_rides/features/driver_partner_profile/presentation/screens/driver_profile_page.dart';
 import 'package:zye_rides/features/drives/presentation/screens/drives_page.dart';
 import 'package:zye_rides/features/insights/presentation/screens/insight_page.dart';
+import 'package:zye_rides/features/map_screen/presentation/screens/map_screen_page.dart';
 import 'package:zye_rides/features/order_map/presentation/screens/accepted.dart';
 import 'package:zye_rides/features/order_map/presentation/screens/drive_successful.dart';
 // -------------------------
@@ -78,7 +78,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: "/account",
-      builder: (_, __) => const AccountPage(),
+      builder: (_, __) => const MapScreen(),
     ),
 
     GoRoute(
@@ -152,7 +152,7 @@ final GoRouter appRouter = GoRouter(
 // import 'package:zye_rides/features/support/presentation/screens/support_page.dart';
 // import 'package:zye_rides/features/term_and_condition/presentation/screens/tnc_page.dart';
 // import 'package:zye_rides/features/wallet/presentation/screens/wallet_page.dart';
-// import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
+// import 'package:zye_rides/features/account/presentation/screens/map_screen_page.dart';
 // import 'package:zye_rides/features/auth/presentation/service/login_navigator.dart';
 // import 'package:flutter/cupertino.dart';
 // import 'package:flutter/material.dart';

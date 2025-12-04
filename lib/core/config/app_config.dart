@@ -9,6 +9,9 @@ class AppConfig {
     "bn": AppLanguage("বাংলা"),
     "hi": AppLanguage("हिंदी"),
   };
+
+  static const String googleMapsApiKey = 'AIzaSyDzA9_RcfwxQt1QDX5YkN1YT96O1HEucKo';
+  // static const String googlePlacesApiKey = 'AIzaSyCZ8OXcBwU0PYgXx_0MPlzqssEskKv4v8o';
 }
 
 class AppLanguage {

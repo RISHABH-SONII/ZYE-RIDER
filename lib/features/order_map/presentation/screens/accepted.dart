@@ -1,7 +1,7 @@
 // import 'dart:async';
 
 // import 'package:animation_wrappers/animation_wrappers.dart';
-// import 'package:zye_rides/Account/UI/account_page.dart';
+// import 'package:zye_rides/Account/UI/map_screen_page.dart';
 // import 'package:zye_rides/Components/bottom_bar.dart';
 // import 'package:zye_rides/Locale/locales.dart';
 // import 'package:zye_rides/OrderMap/UI/slide_up_panel.dart';
@@ -617,8 +617,20 @@ class AcceptedPageState extends State<AcceptedPage>
   double _maxSheetSize = 0.4; // Maximum allowed size
 
   @override
-  void initState() async {
+  void initState() {
     super.initState();
+    _loadUtils();
+  }
+
+  @override
+  void dispose() {
+    _isOtpValid.dispose();
+    _otpController.dispose();
+    _animationController?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadUtils() async {
     // Initialize animation controller immediately
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 300),
@@ -640,14 +652,6 @@ class AcceptedPageState extends State<AcceptedPage>
 
     // Get user's current location
     _getCurrentLocation();
-  }
-
-  @override
-  void dispose() {
-    _isOtpValid.dispose();
-    _otpController.dispose();
-    _animationController?.dispose();
-    super.dispose();
   }
 
   Future<void> _getCurrentLocation() async {

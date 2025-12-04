@@ -1,0 +1,513 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:bloc/bloc.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:zye_rides/core/constants/api_endpoints.dart';
+import 'package:zye_rides/core/helpers/helper.dart';
+import 'package:zye_rides/core/helpers/map_utils.dart';
+import 'package:zye_rides/features/map_screen/presentation/bloc/map_screen_event.dart';
+import 'package:zye_rides/features/map_screen/presentation/bloc/map_screen_state.dart';
+import '../../../../core/helpers/shared_pref_helper.dart';
+import '../../../../core/services/mqtt_service.dart';
+import 'package:http/http.dart' as http;
+
+class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
+  final MqttService mqttService;
+  StreamSubscription<Position>? _locationSub;
+  String? _driverIdentifier;
+  String? _driverVehicleId;
+
+  MapScreenBloc({
+    required this.mqttService,
+  }) : super(const MapScreenState()) {
+    on<FetchInitialLocation>(_onFetchInitialLocation);
+    on<ToggleDriverOnline>(_onToggleOnline);
+    on<LocationUpdated>(_onLocationUpdated);
+    on<AcceptRideRequest>(_onAcceptRideRequest);
+    on<GetStatus>(_onGetStatus);
+    on<VerifyOtp>(_onVerifyOtp);
+    on<RideRequestReceived>(_onRideRequestReceived);
+    on<ClearRide>(_onClearRide);
+  }
+
+  // ---------------- INITIAL LOCATION ----------------
+
+  Future<void> _onFetchInitialLocation(
+    FetchInitialLocation event,
+    Emitter<MapScreenState> emit,
+  ) async {
+    try {
+      final granted = await Helper.checkPermissions();
+      if (!granted) {
+        emit(
+          state.copyWith(
+            errorMessage:
+                "Location permission is required to show your current position.",
+          ),
+        );
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.best,
+      );
+
+      emit(state.copyWith(
+        lat: position.latitude,
+        lng: position.longitude,
+        bearing: position.heading,
+        clearErrorMessage: true,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+          errorMessage: "Unable to get current location. Please try again."));
+    }
+  }
+
+  // ---------------- ONLINE / OFFLINE TOGGLE ----------------
+
+  Future<void> _onToggleOnline(
+    ToggleDriverOnline event,
+    Emitter<MapScreenState> emit,
+  ) async {
+    if (state.isProcessing) {
+      return;
+    }
+
+    emit(state.copyWith(isProcessing: true, clearErrorMessage: true));
+
+    if (!state.isOnline) {
+      final driverIdentifier = await _resolveDriverIdentifier();
+      if (driverIdentifier == null) {
+        emit(state.copyWith(
+          isProcessing: false,
+          errorMessage: 'Driver profile missing. Please log in again.',
+        ));
+        return;
+      }
+
+      _driverIdentifier = driverIdentifier;
+      _driverVehicleId = await _resolveVehicleId();
+
+      final connected = await mqttService.connect(driverIdentifier);
+      if (!connected) {
+        emit(state.copyWith(
+          isProcessing: false,
+          errorMessage: 'Unable to connect to live tracking.',
+        ));
+        return;
+      }
+
+      final locationError =
+          await _startLocationStream(driverIdentifier, _driverVehicleId!);
+      if (locationError != null) {
+        await _stopLocationStream();
+        mqttService.disconnect();
+        emit(state.copyWith(
+          isProcessing: false,
+          errorMessage: locationError,
+        ));
+        return;
+      }
+      emit(state.copyWith(isOnline: true, isProcessing: false));
+    } else {
+      await _stopLocationStream();
+      mqttService.disconnect();
+      _driverIdentifier = null;
+      _driverVehicleId = null;
+      emit(state.copyWith(isOnline: false, isProcessing: false));
+    }
+  }
+
+  /// Start streaming location updates
+  Future<String?> _startLocationStream(
+    String driverIdentifier,
+    String vehicleId,
+  ) async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      return 'Location services are disabled on this device.';
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        return 'Location access is required to go online.';
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      return 'Location permissions are permanently denied for this app.';
+    }
+
+    await _locationSub?.cancel();
+
+    try {
+      final initialPosition = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.best,
+      );
+      add(LocationUpdated(
+        initialPosition.latitude,
+        initialPosition.longitude,
+        initialPosition.heading,
+        driverIdentifier,
+        vehicleId,
+        initialPosition.timestamp ?? DateTime.now(),
+      ));
+    } catch (e) {
+      print('⚠️ Failed to fetch initial location: $e');
+    }
+
+    _locationSub = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.bestForNavigation,
+        distanceFilter: 10,
+      ),
+    ).listen(
+      (pos) {
+        add(LocationUpdated(
+          pos.latitude,
+          pos.longitude,
+          pos.heading,
+          driverIdentifier,
+          vehicleId,
+          pos.timestamp ?? DateTime.now(),
+        ));
+      },
+      onError: (error) {
+        print('⚠️ Location stream error: $error');
+      },
+    );
+
+    return null;
+  }
+
+  /// Stop location stream
+  Future<void> _stopLocationStream() async {
+    await _locationSub?.cancel();
+    _locationSub = null;
+  }
+
+  // ---------------- LOCATION UPDATE → MQTT ----------------
+
+  void _onLocationUpdated(
+    LocationUpdated event,
+    Emitter<MapScreenState> emit,
+  ) {
+    final publishDetails = mqttService.sendLocation(
+      event.lat,
+      event.lng,
+      event.driverID,
+      vehicleId: event.vehicleId,
+      timestamp: event.timestamp,
+    );
+
+    emit(
+      state.copyWith(
+        lat: event.lat,
+        lng: event.lng,
+        bearing: event.bearing,
+        lastPublishTime: DateTime.now(),
+        lastPublishDetails: publishDetails,
+      ),
+    );
+  }
+
+  // ---------------- ACCEPT RIDE ----------------
+
+  Future<void> _onAcceptRideRequest(
+    AcceptRideRequest event,
+    Emitter<MapScreenState> emit,
+  ) async {
+    try {
+      final token = await SharedPrefHelper.getAuthToken(); // or Auth token
+      if (token == null || token.isEmpty) {
+        emit(
+          state.copyWith(
+            isRideRequestAccepted: false,
+            errorMessage: "Session expired. Please log in again.",
+          ),
+        );
+        return;
+      }
+      final response = await http.post(
+        Uri.parse(ApiEndpoints.acceptRide),
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+        body: jsonEncode({
+          "rideId": event.rideId,
+          "driverId": event.driverId,
+          "accepted": true,
+        }),
+      );
+
+      print("ACCEPT RIDE RESPONSE: ${response.statusCode}");
+      print("BODY: ${response.body}");
+
+      final decodedJson = jsonDecode(response.body);
+
+      final driverAccepted = decodedJson["driver_accepted"] == true ||
+          decodedJson["accepted"] == true;
+
+      if ((response.statusCode == 200 || response.statusCode == 202) &&
+          driverAccepted) {
+        RouteResult? routeResult;
+        if (state.lat != null &&
+            state.lng != null &&
+            state.pickupLatLng != null) {
+          final start = LatLng(state.lat!, state.lng!);
+          routeResult = await MapUtils.buildRoutePolyline(
+            start,
+            state.pickupLatLng!,
+            false,
+          );
+        }
+
+        emit(
+          state.copyWith(
+            isRideRequestAccepted: true,
+            polylines: routeResult?.polylines ?? state.polylines,
+            markers: routeResult?.markers ?? state.markers,
+            clearErrorMessage: true,
+          ),
+        );
+
+        add((GetStatus(event.rideId)));
+      } else {
+        emit(
+          state.copyWith(
+            isRideRequestAccepted: false,
+            errorMessage: decodedJson["error"] ??
+                "Failed to accept ride. Please try again.",
+          ),
+        );
+      }
+    } catch (e) {
+      emit(state.copyWith(
+          isRideRequestAccepted: false, errorMessage: e.toString()));
+    }
+  }
+
+  Future<void> _onGetStatus(
+      GetStatus event, Emitter<MapScreenState> emit) async {
+    final rideId = event.rideId;
+
+    emit(state.copyWith(isProcessing: true, errorMessage: null));
+
+    try {
+      final url =
+          Uri.parse("https://conv.zye.one/zye/ride/v1/cab/$rideId/status");
+
+      final token = await SharedPrefHelper.getAuthToken(); // your stored token
+
+      final response = await http.get(
+        url,
+        headers: {
+          "accept": "application/json",
+          "Authorization": "Bearer $token",
+          "X-Request-Id": "trace-${DateTime.now().millisecondsSinceEpoch}",
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        // Example structure – adjust based on actual API return
+        // final rideStatus = data["status"];
+        // final isStarted = data["isStarted"] ?? false;
+        // final isCompleted = data["isCompleted"] ?? false;
+        final customerName = data["status"]["details"]["name"];
+
+        emit(state.copyWith(
+          // rideStatus: rideStatus,
+          // isRideStarted: isStarted,
+          // isRideCompleted: isCompleted,
+          isProcessing: false,
+          customerName: customerName,
+        ));
+
+        return;
+      } else {
+        emit(state.copyWith(
+          isProcessing: false,
+          errorMessage:
+              "Failed to get ride status (${response.statusCode}). Try again.",
+        ));
+      }
+    } catch (e) {
+      emit(state.copyWith(
+        isProcessing: false,
+        errorMessage: "Unable to get ride status: $e",
+      ));
+    }
+  }
+
+  Future<void> _onVerifyOtp(
+    VerifyOtp event,
+    Emitter<MapScreenState> emit,
+  ) async {
+    final otp = event.otp;
+    final driverId = event.driverId;
+    final rideId = event.rideId;
+
+    try {
+      final token = await SharedPrefHelper.getAuthToken();
+      if (token == null || token.isEmpty) {
+        emit(
+          state.copyWith(
+              errorMessage: "Login session expired. Please log in again.",
+              isOtpVerified: false),
+        );
+        return;
+      }
+
+      final response = await http.post(
+        Uri.parse(ApiEndpoints.verifyOtp(rideId, driverId, otp)),
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+      final decodedJson = jsonDecode(response.body);
+      if (response.statusCode == 200 &&
+          decodedJson["status"] == "OTP verified. Ride started.") {
+        RouteResult? routeResult;
+        if (state.pickupLatLng != null && state.dropLatLng != null) {
+          routeResult = await MapUtils.buildRoutePolyline(
+            state.pickupLatLng!,
+            state.dropLatLng!,
+            true,
+          );
+        }
+        emit(
+          state.copyWith(
+            isOtpVerified: true,
+            polylines: routeResult?.polylines ?? state.polylines,
+            markers: routeResult?.markers ?? state.markers,
+            clearErrorMessage: true,
+          ),
+        );
+      } else {
+        emit(state.copyWith(clearErrorMessage: true));
+        emit(
+          state.copyWith(
+            errorMessage: decodedJson["error"] ??
+                "OTP verification failed. Please retry.",
+            isOtpVerified: false,
+          ),
+        );
+      }
+    } catch (e) {
+      emit(state.copyWith(errorMessage: e.toString(), isOtpVerified: false));
+    }
+  }
+
+// ---------------- RIDE REQUEST RECEIVED ----------------
+
+  Future<void> _onRideRequestReceived(
+    RideRequestReceived event,
+    Emitter<MapScreenState> emit,
+  ) async {
+    try {
+      final raw = event.data;
+
+      final pickupLatLng = Helper.parseLocation(raw["pickupLocation"]);
+      final dropLatLng = Helper.parseLocation(raw["dropoffLocation"]);
+
+      final pickupAddress = await Helper.getAddress(pickupLatLng);
+      final dropAddress = await Helper.getAddress(dropLatLng);
+
+      final rideWithAddress = {
+        ...raw,
+        "pickupAddress": pickupAddress,
+        "dropAddress": dropAddress,
+      };
+
+      // Build route between pickup and drop
+      final routeResult =
+          await MapUtils.buildRoutePolyline(pickupLatLng, dropLatLng, true);
+
+      emit(
+        state.copyWith(
+          rideRequest: rideWithAddress,
+          pickupLatLng: pickupLatLng,
+          dropLatLng: dropLatLng,
+          polylines: routeResult.polylines,
+          markers: routeResult.markers,
+          isRideRequestAccepted: false,
+          isOtpVerified: false,
+          clearErrorMessage: true,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(errorMessage: "Failed to process ride request."));
+    }
+  }
+
+// ---------------- CLEAR RIDE ----------------
+
+  void _onClearRide(
+    ClearRide event,
+    Emitter<MapScreenState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        clearRideRequest: true,
+        clearPickup: true,
+        clearDrop: true,
+        clearPolylines: true,
+        clearMarkers: true,
+        isRideRequestAccepted: false,
+        isOtpVerified: false,
+      ),
+    );
+  }
+
+// ---------------- HELPERS ----------------
+
+  @override
+  Future<void> close() async {
+    await _stopLocationStream();
+    mqttService.disconnect();
+    return super.close();
+  }
+
+  Future<String?> _resolveDriverIdentifier() async {
+    final id = await SharedPrefHelper.getUserProfileID();
+    if (id.isNotEmpty) {
+      return _sanitizeIdentifier(id);
+    }
+
+    final mobile = await SharedPrefHelper.getUserMobile();
+    if (mobile.isNotEmpty) {
+      return _sanitizeIdentifier(mobile);
+    }
+
+    final name = await SharedPrefHelper.getUserName();
+    if (name.isNotEmpty) {
+      return _sanitizeIdentifier(name);
+    }
+
+    return null;
+  }
+
+  String _sanitizeIdentifier(String raw) {
+    return raw
+        .trim()
+        .replaceAll(RegExp(r'\s+'), '_')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '')
+        .toLowerCase();
+  }
+
+  Future<String> _resolveVehicleId() async {
+    final storedVehicleId = await SharedPrefHelper.getVehicleId();
+    if (storedVehicleId.isNotEmpty) {
+      return storedVehicleId;
+    }
+    return '';
+  }
+}

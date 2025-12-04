@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:zye_rides/core/constants/api_endpoints.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
-import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
+import 'package:zye_rides/core/helpers/shared_pref_helper.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/theme/colors.dart';
 
@@ -26,22 +26,6 @@ class DrawerProviderState extends State<DrawerProvider> {
     super.initState();
     _loadSelectedIndex();
     _loadUserProfile();
-  }
-
-  String _extractVehicleId(dynamic user) {
-    try {
-      final vehicles = user?['vehicles'];
-      if (vehicles is List && vehicles.isNotEmpty) {
-        final first = vehicles.first;
-        if (first is Map<String, dynamic>) {
-          return (first['vehicleId'] ?? first['id'] ?? first['vehicle_id'] ?? '')
-              .toString();
-        }
-      }
-    } catch (e) {
-      print('⚠️ Unable to parse vehicleId from drawer profile: $e');
-    }
-    return '';
   }
 
   Future<void> _loadUserProfile() async {
@@ -87,7 +71,7 @@ class DrawerProviderState extends State<DrawerProvider> {
           name: user["name"] ?? "",
           phone: user["phoneNumber"] ?? "",
           email: user["email"] ?? "",
-          vehicleType: user["vehicleType"] ?? "",
+          vehicleType: user["vehicles"]?[0]["model"] ?? "",
           gender: user["gender"] ?? "",
           dob: user["dateOfBirth"] ?? "",
           address: user["detailedAddress"] ?? "",
@@ -95,7 +79,9 @@ class DrawerProviderState extends State<DrawerProvider> {
           state: user["state"] ?? "",
           country: user["country"] ?? "",
           profileId: user['id']?.toString() ?? "",
-          vehicleId: _extractVehicleId(user),
+          vehicleId: user["vehicles"]?[0]["registrationNumber"],
+          isDocumentUploaded: (user.documentUrls != null && user.documentUrls!.isNotEmpty),
+          // isDocumentUploaded: user["documentUrls"]?.isNotEmpty ?? false,
         );
 
         print("userData ::: $user");

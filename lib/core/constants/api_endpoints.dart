@@ -8,6 +8,11 @@ class ApiEndpoints {
   static const String validateOtp = "$baseUrl/zyepartner/user/v1/verify-otp";
   static const String fetchProfile = "$baseUrl/zyepartner/user/v1/phone";
   // static const String validateOtp = "$baseUrl/auth/v1/user/login/otp";
-  static const registerFcmToken = '$baseUrl/ride/v1/cab/register/token';
+  static const registerFcmToken = '$baseUrl/zye/ride/v1/cab/register/token';
   static const String updateProfile = "$baseUrl/zyepartner/user/v1/update";
+
+  static const String acceptRide = "$baseUrl/zye/ride/v1/cab/respond";
+  static String verifyOtp(String rideId, String driverId, String otp) => "$baseUrl/zye/ride/v1/cab/verification/pin?rideId=$rideId&driverId=$driverId&otp=$otp";
 }
+
+// https://conv.zye.one/zye/ride/v1/cab/verification/pin?rideId=f90677ed-38c4-46c5-b803-107e36dbf11c&driverId=c649de17-2001-468c-b1cd-7fd3d3c25766&otp=5400

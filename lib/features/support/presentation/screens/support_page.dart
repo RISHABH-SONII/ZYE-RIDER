@@ -1,10 +1,8 @@
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
-import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'package:zye_rides/core/theme/colors.dart';
 import 'package:zye_rides/core/widgets/drawer.dart';
-import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
 import 'package:flutter/material.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 

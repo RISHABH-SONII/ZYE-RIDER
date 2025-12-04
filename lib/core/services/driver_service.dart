@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:zye_rides/core/services/location_publisher.dart';
 
@@ -25,5 +27,17 @@ class DriverService {
             "driver availability set to unavailable, location tracking stopped");
       }
     }
+  }
+}
+
+class RideRequestProvider {
+  static final StreamController<Map<String, dynamic>> _rideStreamController =
+  StreamController.broadcast();
+
+  static Stream<Map<String, dynamic>> get rideStream =>
+      _rideStreamController.stream;
+
+  static void addRide(Map<String, dynamic> data) {
+    _rideStreamController.add(data);
   }
 }

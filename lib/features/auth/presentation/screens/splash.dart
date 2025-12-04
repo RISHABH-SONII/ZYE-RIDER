@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'dart:async';
 
 import '../../../../core/constants/app_images.dart';
-import '../../../../core/helpers/shared_pref_helper/shared_pref_helper.dart';
+import '../../../../core/helpers/shared_pref_helper.dart';
 
 
 class SplashScreen extends StatefulWidget {
@@ -56,7 +56,7 @@ class _SplashScreenState extends State<SplashScreen>
       await Future.delayed(const Duration(seconds: 2));
 
       final token = await SharedPrefHelper.getAuthToken();
-
+      print("Bearer Token ::: $token");
       if (!mounted) return;
 
       if (token.isNotEmpty) {

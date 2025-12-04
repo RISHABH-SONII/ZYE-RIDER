@@ -25,7 +25,7 @@ List<String> stops = [
 
 class MapUtils {
   static getMarkerPic() async {
-    markerss.add(await createBitmapDescriptorFromImage(AppImages.deliveryMan, ''));
+    markerss.add(await createBitmapDescriptorFromImage(AppImages.cabMarker, ''));
     // markerss.add(await createBitmapDescriptorFromImage(AppImages.mapPin, ''));
   }
 

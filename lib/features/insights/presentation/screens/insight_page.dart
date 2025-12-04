@@ -1,5 +1,5 @@
 // import 'package:animation_wrappers/animation_wrappers.dart';
-// import 'package:zye_rides/Account/UI/account_page.dart';
+// import 'package:zye_rides/Account/UI/map_screen_page.dart';
 // import 'package:zye_rides/Locale/locales.dart';
 // import 'package:zye_rides/Routes/app_routes.dart';
 // import 'package:zye_rides/Themes/colors.dart';
@@ -200,12 +200,9 @@
 // }
 import 'package:animation_wrappers/animation_wrappers.dart';
 import 'package:go_router/go_router.dart';
-import 'package:zye_rides/core/helpers/shared_pref_helper/shared_pref_helper.dart';
 import 'package:zye_rides/core/theme/colors.dart';
 import 'package:zye_rides/core/theme/style.dart';
 import 'package:zye_rides/core/widgets/drawer.dart';
-import 'package:zye_rides/features/account/presentation/screens/account_page.dart';
-import 'package:zye_rides/core/constants/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 

@@ -10,16 +10,17 @@ import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/localization/bloc/language_bloc.dart';
 import 'package:zye_rides/core/localization/bloc/language_event.dart';
 import 'package:zye_rides/core/localization/bloc/language_state.dart';
+import 'package:zye_rides/core/services/driver_service.dart';
 import 'package:zye_rides/core/services/mqtt_service.dart';
 import 'package:zye_rides/core/theme/bloc/theme_bloc.dart';
 import 'package:zye_rides/core/theme/bloc/theme_event.dart';
 import 'package:zye_rides/core/theme/bloc/theme_state.dart';
 import 'package:zye_rides/core/utils/map_utils.dart';
-import 'package:zye_rides/features/account/presentation/bloc/map_screen_bloc.dart';
 import 'package:zye_rides/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:zye_rides/features/driver_partner_profile/presentation/bloc/profile_bloc.dart';
+import 'package:zye_rides/features/map_screen/presentation/bloc/map_screen_bloc.dart';
 
-import 'core/helpers/shared_pref_helper/shared_pref_helper.dart';
+import 'core/helpers/shared_pref_helper.dart';
 import 'core/services/local_notification_service.dart';
 import 'firebase_options.dart';
 
@@ -87,6 +88,10 @@ class _MyAppState extends State<MyApp> {
       print('Notification image: ${message.notification?.android?.imageUrl}');
       print('Data payload: ${message.data}');
       LocalNotificationService.showNotification(message);
+      if (message.data.containsKey("rideId")) {
+        print("Adding data to provider ::: ${message.data}");
+        RideRequestProvider.addRide(message.data);
+      }
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {

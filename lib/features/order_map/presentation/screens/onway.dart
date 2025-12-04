@@ -1,7 +1,7 @@
 // import 'dart:async';
 
 // import 'package:animation_wrappers/animation_wrappers.dart';
-// import 'package:zye_rides/Account/UI/account_page.dart';
+// import 'package:zye_rides/Account/UI/map_screen_page.dart';
 // import 'package:zye_rides/Components/bottom_bar.dart';
 // import 'package:zye_rides/Locale/locales.dart';
 // import 'package:zye_rides/OrderMap/UI/slide_up_panel.dart';
