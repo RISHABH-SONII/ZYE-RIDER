@@ -154,7 +154,8 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         initialPosition.heading,
         driverIdentifier,
         vehicleId,
-        initialPosition.timestamp ?? DateTime.now(),
+        initialPosition.timestamp ?? DateTime.now(),state.rideRequest?["rideId"]
+
       ));
     } catch (e) {
       print('⚠️ Failed to fetch initial location: $e');
@@ -174,6 +175,7 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
           driverIdentifier,
           vehicleId,
           pos.timestamp ?? DateTime.now(),
+          state.rideRequest?["rideId"]
         ));
       },
       onError: (error) {
@@ -202,6 +204,7 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
       event.driverID,
       vehicleId: event.vehicleId,
       timestamp: event.timestamp,
+      rideId: event.rideId
     );
 
     emit(
@@ -320,7 +323,7 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         // final rideStatus = data["status"];
         // final isStarted = data["isStarted"] ?? false;
         // final isCompleted = data["isCompleted"] ?? false;
-        final customerName = data["status"]["details"]["name"];
+        final customerName = data["status"]["consumerDetails"]["name"];
 
         emit(state.copyWith(
           // rideStatus: rideStatus,

@@ -204,7 +204,8 @@ class MqttService {
     double lng,
     String driverId, {
     required String vehicleId,
-    DateTime? timestamp,
+    DateTime? timestamp, String? rideId,
+
   }) {
     if (!_isConnected) {
       print('⚠️ Cannot send, MQTT not connected');
@@ -214,13 +215,27 @@ class MqttService {
     final ts = ((timestamp ?? DateTime.now())
             .millisecondsSinceEpoch ~/ 1000)
         .toString();
-    final payload = jsonEncode({
-      "driverId": driverId,
-      "vehicleId": vehicleId,
-      "latitude": lat,
-      "longitude": lng,
-      "timestamp": ts,
-    });
+    dynamic payload;
+    if(rideId != null){
+      payload = jsonEncode({
+        "driverId": driverId,
+        "vehicleId": vehicleId,
+        "latitude": lat,
+        "longitude": lng,
+        "timestamp": ts,
+        "rideId":rideId
+      });
+    }
+    else{
+      payload = jsonEncode({
+        "driverId": driverId,
+        "vehicleId": vehicleId,
+        "latitude": lat,
+        "longitude": lng,
+        "timestamp": ts,
+      });
+    }
+
     final builder = MqttClientPayloadBuilder()..addString(payload);
     _client!.publishMessage(
       topic,

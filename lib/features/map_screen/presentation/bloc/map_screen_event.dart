@@ -19,6 +19,8 @@ class LocationUpdated extends MapScreenEvent {
   final String driverID;
   final String vehicleId;
   final DateTime timestamp;
+  final String? rideId;
+
 
   const LocationUpdated(
       this.lat,
@@ -27,10 +29,11 @@ class LocationUpdated extends MapScreenEvent {
       this.driverID,
       this.vehicleId,
       this.timestamp,
+      this.rideId
       );
 
   @override
-  List<Object?> get props => [lat, lng, bearing, driverID, vehicleId, timestamp];
+  List<Object?> get props => [lat, lng, bearing, driverID, vehicleId, timestamp,rideId];
 }
 
 class RideRequestReceived extends MapScreenEvent {
