@@ -4,12 +4,9 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
-import 'package:zye_rides/core/helpers/helper.dart';
-import 'package:zye_rides/core/helpers/map_utils.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/services/driver_service.dart';
 import 'package:zye_rides/core/theme/colors.dart';
@@ -18,7 +15,6 @@ import 'package:zye_rides/core/widgets/app_toast.dart';
 import 'package:zye_rides/features/map_screen/presentation/bloc/map_screen_bloc.dart';
 import 'package:zye_rides/features/map_screen/presentation/bloc/map_screen_state.dart';
 import 'package:zye_rides/features/map_screen/presentation/screens/widget/verify_otp_dialog_body.dart';
-import '../../../../core/services/mqtt_service.dart';
 import '../../../../core/widgets/drawer.dart';
 import '../bloc/map_screen_event.dart';
 
@@ -40,6 +36,8 @@ class _MapScreenState extends State<MapScreen> {
   MapScreenState? _lastBlocState;
 
   bool _isOtpDialogOpen = false;
+  bool _isInitialLocationSet = false;
+
 
   @override
   void initState() {
@@ -59,7 +57,6 @@ class _MapScreenState extends State<MapScreen> {
   void dispose() {
     _audioPlayer.stop();
     _audioPlayer.dispose();
-
     _rideSub?.cancel();
     super.dispose();
   }
@@ -121,17 +118,25 @@ class _MapScreenState extends State<MapScreen> {
 
   // ---------------- MAP HELPERS ----------------
 
+  
   Set<Marker> _buildMarkers(MapScreenState state) {
     final markers = Set<Marker>.from(state.markers);
 
     if (state.lat != null && state.lng != null) {
+      // Use animated values from BLoC state (smooth movement handled in BLoC)
+      final position = state.animatedLat != null && state.animatedLng != null
+          ? LatLng(state.animatedLat!, state.animatedLng!)
+          : LatLng(state.lat!, state.lng!);
+      
+      final bearing = state.animatedBearing ?? state.bearing ?? 0.0;
+
       markers.removeWhere((m) => m.markerId.value == 'currentLocation');
       markers.add(
         Marker(
           markerId: const MarkerId('currentLocation'),
-          position: LatLng(state.lat!, state.lng!),
+          position: position,
           icon: _driverMarker ?? BitmapDescriptor.defaultMarker,
-          rotation: state.bearing ?? 0,
+          rotation: bearing,
           anchor: const Offset(0.5, 0.5),
         ),
       );
@@ -201,6 +206,23 @@ class _MapScreenState extends State<MapScreen> {
           zoom: zoom,
           tilt: 45,
         ),
+      ),
+    );
+  }
+
+  /// Follow marker smoothly without changing zoom level
+  Future<void> _followMarker(MapScreenState state) async {
+    if (!_mapController.isCompleted) return;
+    // Use animated position if available, otherwise use regular position
+    final lat = state.animatedLat ?? state.lat;
+    final lng = state.animatedLng ?? state.lng;
+    if (lat == null || lng == null) return;
+
+    final controller = await _mapController.future;
+    // newLatLng preserves the current zoom level automatically
+    controller.animateCamera(
+      CameraUpdate.newLatLng(
+        LatLng(lat, lng),
       ),
     );
   }
@@ -296,7 +318,14 @@ class _MapScreenState extends State<MapScreen> {
         if (state.lat != null &&
             state.lng != null &&
             (prev == null || prev.lat != state.lat || prev.lng != state.lng)) {
-          await _focusOnDriver(state, zoom: 17);
+          if (!_isInitialLocationSet) {
+            // Only focus on driver for the first location with fixed zoom
+            await _focusOnDriver(state, zoom: 17);
+            _isInitialLocationSet = true;
+          } else {
+            // Follow marker smoothly without changing zoom level
+            await _followMarker(state);
+          }
         }
 
         // 3. Publish success feedback (only when newly updated)

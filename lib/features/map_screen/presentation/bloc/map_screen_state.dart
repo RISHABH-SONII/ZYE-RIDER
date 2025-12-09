@@ -6,6 +6,11 @@ class MapScreenState extends Equatable {
   final double? lat;
   final double? lng;
   final double? bearing;
+  
+  // Animated values for smooth marker movement
+  final double? animatedLat;
+  final double? animatedLng;
+  final double? animatedBearing;
 
   final bool isProcessing;
   final String? errorMessage;
@@ -29,6 +34,9 @@ class MapScreenState extends Equatable {
     this.lat,
     this.lng,
     this.bearing,
+    this.animatedLat,
+    this.animatedLng,
+    this.animatedBearing,
     this.isProcessing = false,
     this.errorMessage,
     this.lastPublishTime,
@@ -48,6 +56,9 @@ class MapScreenState extends Equatable {
     double? lat,
     double? lng,
     double? bearing,
+    double? animatedLat,
+    double? animatedLng,
+    double? animatedBearing,
     bool? isProcessing,
     String? errorMessage,
     bool clearErrorMessage = false,
@@ -74,6 +85,9 @@ class MapScreenState extends Equatable {
       lat: lat ?? this.lat,
       lng: lng ?? this.lng,
       bearing: bearing ?? this.bearing,
+      animatedLat: animatedLat ?? this.animatedLat,
+      animatedLng: animatedLng ?? this.animatedLng,
+      animatedBearing: animatedBearing ?? this.animatedBearing,
       isProcessing: isProcessing ?? this.isProcessing,
       errorMessage: clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
       lastPublishTime: resetPublishTime ? null : (lastPublishTime ?? this.lastPublishTime),
@@ -95,6 +109,9 @@ class MapScreenState extends Equatable {
         lat,
         lng,
         bearing,
+        animatedLat,
+        animatedLng,
+        animatedBearing,
         isProcessing,
         errorMessage,
         lastPublishTime,

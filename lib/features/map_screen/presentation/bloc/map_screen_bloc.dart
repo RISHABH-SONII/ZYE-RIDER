@@ -15,8 +15,20 @@ import 'package:http/http.dart' as http;
 class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
   final MqttService mqttService;
   StreamSubscription<Position>? _locationSub;
+  StreamSubscription<Position>? _localLocationSub; // Always active for marker updates
   String? _driverIdentifier;
   String? _driverVehicleId;
+  
+  // Animation state for smooth marker movement
+  Timer? _animationTimer;
+  double? _startLat;
+  double? _startLng;
+  double? _startBearing;
+  double? _targetLat;
+  double? _targetLng;
+  double? _targetBearing;
+  DateTime? _animationStartTime;
+  static const Duration _animationDuration = Duration(milliseconds: 1000);
 
   MapScreenBloc({
     required this.mqttService,
@@ -29,6 +41,7 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
     on<VerifyOtp>(_onVerifyOtp);
     on<RideRequestReceived>(_onRideRequestReceived);
     on<ClearRide>(_onClearRide);
+    on<AnimationUpdateEvent>(_onAnimationUpdate);
   }
 
   // ---------------- INITIAL LOCATION ----------------
@@ -57,8 +70,14 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         lat: position.latitude,
         lng: position.longitude,
         bearing: position.heading,
+        animatedLat: position.latitude,
+        animatedLng: position.longitude,
+        animatedBearing: position.heading,
         clearErrorMessage: true,
       ));
+
+      // Start local location stream for marker updates (always active)
+      _startLocalLocationStream();
     } catch (e) {
       emit(state.copyWith(
           errorMessage: "Unable to get current location. Please try again."));
@@ -99,23 +118,20 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         return;
       }
 
-      final locationError =
-          await _startLocationStream(driverIdentifier, _driverVehicleId!);
-      if (locationError != null) {
-        await _stopLocationStream();
-        mqttService.disconnect();
-        emit(state.copyWith(
-          isProcessing: false,
-          errorMessage: locationError,
-        ));
-        return;
+      // Ensure local location stream is running (for marker updates)
+      // It should already be running from initial location fetch, but check anyway
+      if (_localLocationSub == null) {
+        await _startLocalLocationStream();
       }
+
       emit(state.copyWith(isOnline: true, isProcessing: false));
     } else {
+      // Stop MQTT-specific stream (if any)
       await _stopLocationStream();
       mqttService.disconnect();
       _driverIdentifier = null;
       _driverVehicleId = null;
+      // Keep local location stream running for marker updates
       emit(state.copyWith(isOnline: false, isProcessing: false));
     }
   }
@@ -186,36 +202,190 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
     return null;
   }
 
-  /// Stop location stream
+  /// Stop location stream (MQTT-specific)
   Future<void> _stopLocationStream() async {
     await _locationSub?.cancel();
     _locationSub = null;
   }
 
-  // ---------------- LOCATION UPDATE → MQTT ----------------
+  /// Start local location stream for marker updates (always active, regardless of online/offline)
+  Future<void> _startLocalLocationStream() async {
+    // Cancel existing stream if any
+    await _localLocationSub?.cancel();
+
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      print('⚠️ Location services are disabled');
+      return;
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        print('⚠️ Location permission denied');
+        return;
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      print('⚠️ Location permission permanently denied');
+      return;
+    }
+
+    try {
+      _localLocationSub = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.bestForNavigation,
+          distanceFilter: 5, // Smaller filter for smoother marker movement
+        ),
+      ).listen(
+        (pos) {
+          // Always update marker position locally
+          add(LocationUpdated(
+            pos.latitude,
+            pos.longitude,
+            pos.heading,
+            _driverIdentifier ?? '',
+            _driverVehicleId ?? '',
+            pos.timestamp ?? DateTime.now(),
+            state.rideRequest?["rideId"],
+          ));
+        },
+        onError: (error) {
+          print('⚠️ Local location stream error: $error');
+        },
+      );
+    } catch (e) {
+      print('⚠️ Failed to start local location stream: $e');
+    }
+  }
+
+  /// Stop local location stream
+  Future<void> _stopLocalLocationStream() async {
+    await _localLocationSub?.cancel();
+    _localLocationSub = null;
+  }
+
+  // ---------------- LOCATION UPDATE → MQTT (if online) + MARKER UPDATE (always) ----------------
 
   void _onLocationUpdated(
     LocationUpdated event,
     Emitter<MapScreenState> emit,
   ) {
-    final publishDetails = mqttService.sendLocation(
-      event.lat,
-      event.lng,
-      event.driverID,
-      vehicleId: event.vehicleId,
-      timestamp: event.timestamp,
-      rideId: event.rideId
+    String? publishDetails;
+    
+    // Only publish to MQTT if online and driver identifier is available
+    if (state.isOnline && event.driverID.isNotEmpty) {
+      publishDetails = mqttService.sendLocation(
+        event.lat,
+        event.lng,
+        event.driverID,
+        vehicleId: event.vehicleId,
+        timestamp: event.timestamp,
+        rideId: event.rideId
+      );
+    }
+
+    // Start smooth animation to new position
+    _startAnimation(
+      targetLat: event.lat,
+      targetLng: event.lng,
+      targetBearing: event.bearing,
+      emit: emit,
     );
 
+    // Always update target position (regardless of online/offline status)
     emit(
       state.copyWith(
         lat: event.lat,
         lng: event.lng,
         bearing: event.bearing,
-        lastPublishTime: DateTime.now(),
-        lastPublishDetails: publishDetails,
+        lastPublishTime: state.isOnline ? DateTime.now() : state.lastPublishTime,
+        lastPublishDetails: publishDetails ?? state.lastPublishDetails,
       ),
     );
+  }
+  
+  /// Start smooth animation from current position to target
+  void _startAnimation({
+    required double targetLat,
+    required double targetLng,
+    required double targetBearing,
+    required Emitter<MapScreenState> emit,
+  }) {
+    // Cancel existing animation
+    _animationTimer?.cancel();
+    
+    // Get current animated position (or use target if first time)
+    final currentLat = state.animatedLat ?? targetLat;
+    final currentLng = state.animatedLng ?? targetLng;
+    final currentBearing = state.animatedBearing ?? targetBearing;
+    
+    // Skip if already at target
+    if ((currentLat - targetLat).abs() < 0.00001 &&
+        (currentLng - targetLng).abs() < 0.00001) {
+      emit(state.copyWith(
+        animatedLat: targetLat,
+        animatedLng: targetLng,
+        animatedBearing: targetBearing,
+      ));
+      return;
+    }
+    
+    // Set animation start and target
+    _startLat = currentLat;
+    _startLng = currentLng;
+    _startBearing = currentBearing;
+    _targetLat = targetLat;
+    _targetLng = targetLng;
+    
+    // Calculate bearing difference (shortest path)
+    double bearingDiff = targetBearing - currentBearing;
+    if (bearingDiff > 180) {
+      bearingDiff -= 360;
+    } else if (bearingDiff < -180) {
+      bearingDiff += 360;
+    }
+    _targetBearing = currentBearing + bearingDiff;
+    
+    _animationStartTime = DateTime.now();
+    
+    // Start animation timer (60 FPS for smooth movement)
+    _animationTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
+      final elapsed = DateTime.now().difference(_animationStartTime!);
+      final progress = (elapsed.inMilliseconds / _animationDuration.inMilliseconds).clamp(0.0, 1.0);
+      
+      // Use easeInOut curve
+      final easedProgress = _easeInOut(progress);
+      
+      // Interpolate position
+      final animatedLat = _startLat! + (_targetLat! - _startLat!) * easedProgress;
+      final animatedLng = _startLng! + (_targetLng! - _startLng!) * easedProgress;
+      final animatedBearing = (_startBearing! + (_targetBearing! - _startBearing!) * easedProgress) % 360;
+      
+      // Dispatch event to update state
+      add(AnimationUpdateEvent(
+        state.copyWith(
+          animatedLat: animatedLat,
+          animatedLng: animatedLng,
+          animatedBearing: animatedBearing,
+        ),
+      ));
+      
+      // Stop timer when animation completes
+      if (progress >= 1.0) {
+        timer.cancel();
+        _animationTimer = null;
+      }
+    });
+  }
+  
+  /// Ease in-out curve function
+  double _easeInOut(double t) {
+    return t < 0.5
+        ? 2 * t * t
+        : -1 + (4 - 2 * t) * t;
   }
 
   // ---------------- ACCEPT RIDE ----------------
@@ -323,7 +493,7 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         // final rideStatus = data["status"];
         // final isStarted = data["isStarted"] ?? false;
         // final isCompleted = data["isCompleted"] ?? false;
-        final customerName = data["status"]["consumerDetails"]["name"];
+        final customerName = data["consumerDetails"]["name"];
 
         emit(state.copyWith(
           // rideStatus: rideStatus,
@@ -472,9 +642,19 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
 
 // ---------------- HELPERS ----------------
 
+  /// Handle animation update events
+  void _onAnimationUpdate(
+    AnimationUpdateEvent event,
+    Emitter<MapScreenState> emit,
+  ) {
+    emit(event.newState);
+  }
+
   @override
   Future<void> close() async {
+    _animationTimer?.cancel();
     await _stopLocationStream();
+    await _stopLocalLocationStream();
     mqttService.disconnect();
     return super.close();
   }

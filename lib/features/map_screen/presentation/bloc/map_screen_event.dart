@@ -1,6 +1,8 @@
 
 import 'package:equatable/equatable.dart';
 
+import 'map_screen_state.dart';
+
 abstract class MapScreenEvent extends Equatable {
   const MapScreenEvent();
 
@@ -75,5 +77,14 @@ class VerifyOtp extends MapScreenEvent {
 
   @override
   List<Object?> get props => [otp, rideId, driverId];
+}
+
+class AnimationUpdateEvent extends MapScreenEvent {
+  final MapScreenState newState;
+
+  const AnimationUpdateEvent(this.newState);
+
+  @override
+  List<Object?> get props => [newState];
 }
 
