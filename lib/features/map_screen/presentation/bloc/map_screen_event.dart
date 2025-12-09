@@ -1,5 +1,6 @@
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/cupertino.dart';
 
 import 'map_screen_state.dart';
 
@@ -86,5 +87,16 @@ class AnimationUpdateEvent extends MapScreenEvent {
 
   @override
   List<Object?> get props => [newState];
+}
+
+class EndRideRequest extends MapScreenEvent {
+  final String? rideId;
+  final String? driverId;
+  final BuildContext context;
+
+  const EndRideRequest(this.rideId, this.driverId, this.context);
+
+  @override
+  List<Object?> get props => [rideId,driverId, context];
 }
 

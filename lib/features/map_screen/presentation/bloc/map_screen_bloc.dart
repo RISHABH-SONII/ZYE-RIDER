@@ -6,6 +6,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:zye_rides/core/constants/api_endpoints.dart';
 import 'package:zye_rides/core/helpers/helper.dart';
 import 'package:zye_rides/core/helpers/map_utils.dart';
+import 'package:zye_rides/core/widgets/app_toast.dart';
 import 'package:zye_rides/features/map_screen/presentation/bloc/map_screen_event.dart';
 import 'package:zye_rides/features/map_screen/presentation/bloc/map_screen_state.dart';
 import '../../../../core/helpers/shared_pref_helper.dart';
@@ -15,10 +16,11 @@ import 'package:http/http.dart' as http;
 class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
   final MqttService mqttService;
   StreamSubscription<Position>? _locationSub;
-  StreamSubscription<Position>? _localLocationSub; // Always active for marker updates
+  StreamSubscription<Position>?
+      _localLocationSub; // Always active for marker updates
   String? _driverIdentifier;
   String? _driverVehicleId;
-  
+
   // Animation state for smooth marker movement
   Timer? _animationTimer;
   double? _startLat;
@@ -42,6 +44,7 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
     on<RideRequestReceived>(_onRideRequestReceived);
     on<ClearRide>(_onClearRide);
     on<AnimationUpdateEvent>(_onAnimationUpdate);
+    on<EndRideRequest>(_onEndRideRequest);
   }
 
   // ---------------- INITIAL LOCATION ----------------
@@ -118,6 +121,18 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         return;
       }
 
+      // SEND INITIAL LOCATION TO MQTT IMMEDIATELY
+      if (state.lat != null && state.lng != null) {
+        mqttService.sendLocation(
+          state.lat!,
+          state.lng!,
+          driverIdentifier,
+          vehicleId: _driverVehicleId ?? "",
+          timestamp: DateTime.now(),
+          rideId: state.rideRequest?["rideId"],
+        );
+      }
+
       // Ensure local location stream is running (for marker updates)
       // It should already be running from initial location fetch, but check anyway
       if (_localLocationSub == null) {
@@ -134,72 +149,6 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
       // Keep local location stream running for marker updates
       emit(state.copyWith(isOnline: false, isProcessing: false));
     }
-  }
-
-  /// Start streaming location updates
-  Future<String?> _startLocationStream(
-    String driverIdentifier,
-    String vehicleId,
-  ) async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      return 'Location services are disabled on this device.';
-    }
-
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        return 'Location access is required to go online.';
-      }
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      return 'Location permissions are permanently denied for this app.';
-    }
-
-    await _locationSub?.cancel();
-
-    try {
-      final initialPosition = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.best,
-      );
-      add(LocationUpdated(
-        initialPosition.latitude,
-        initialPosition.longitude,
-        initialPosition.heading,
-        driverIdentifier,
-        vehicleId,
-        initialPosition.timestamp ?? DateTime.now(),state.rideRequest?["rideId"]
-
-      ));
-    } catch (e) {
-      print('⚠️ Failed to fetch initial location: $e');
-    }
-
-    _locationSub = Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.bestForNavigation,
-        distanceFilter: 10,
-      ),
-    ).listen(
-      (pos) {
-        add(LocationUpdated(
-          pos.latitude,
-          pos.longitude,
-          pos.heading,
-          driverIdentifier,
-          vehicleId,
-          pos.timestamp ?? DateTime.now(),
-          state.rideRequest?["rideId"]
-        ));
-      },
-      onError: (error) {
-        print('⚠️ Location stream error: $error');
-      },
-    );
-
-    return null;
   }
 
   /// Stop location stream (MQTT-specific)
@@ -274,17 +223,14 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
     Emitter<MapScreenState> emit,
   ) {
     String? publishDetails;
-    
+
     // Only publish to MQTT if online and driver identifier is available
     if (state.isOnline && event.driverID.isNotEmpty) {
       publishDetails = mqttService.sendLocation(
-        event.lat,
-        event.lng,
-        event.driverID,
-        vehicleId: event.vehicleId,
-        timestamp: event.timestamp,
-        rideId: event.rideId
-      );
+          event.lat, event.lng, event.driverID,
+          vehicleId: event.vehicleId,
+          timestamp: event.timestamp,
+          rideId: event.rideId);
     }
 
     // Start smooth animation to new position
@@ -301,12 +247,13 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         lat: event.lat,
         lng: event.lng,
         bearing: event.bearing,
-        lastPublishTime: state.isOnline ? DateTime.now() : state.lastPublishTime,
+        lastPublishTime:
+            state.isOnline ? DateTime.now() : state.lastPublishTime,
         lastPublishDetails: publishDetails ?? state.lastPublishDetails,
       ),
     );
   }
-  
+
   /// Start smooth animation from current position to target
   void _startAnimation({
     required double targetLat,
@@ -316,12 +263,12 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
   }) {
     // Cancel existing animation
     _animationTimer?.cancel();
-    
+
     // Get current animated position (or use target if first time)
     final currentLat = state.animatedLat ?? targetLat;
     final currentLng = state.animatedLng ?? targetLng;
     final currentBearing = state.animatedBearing ?? targetBearing;
-    
+
     // Skip if already at target
     if ((currentLat - targetLat).abs() < 0.00001 &&
         (currentLng - targetLng).abs() < 0.00001) {
@@ -332,14 +279,14 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
       ));
       return;
     }
-    
+
     // Set animation start and target
     _startLat = currentLat;
     _startLng = currentLng;
     _startBearing = currentBearing;
     _targetLat = targetLat;
     _targetLng = targetLng;
-    
+
     // Calculate bearing difference (shortest path)
     double bearingDiff = targetBearing - currentBearing;
     if (bearingDiff > 180) {
@@ -348,22 +295,28 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
       bearingDiff += 360;
     }
     _targetBearing = currentBearing + bearingDiff;
-    
+
     _animationStartTime = DateTime.now();
-    
+
     // Start animation timer (60 FPS for smooth movement)
     _animationTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
       final elapsed = DateTime.now().difference(_animationStartTime!);
-      final progress = (elapsed.inMilliseconds / _animationDuration.inMilliseconds).clamp(0.0, 1.0);
-      
+      final progress =
+          (elapsed.inMilliseconds / _animationDuration.inMilliseconds)
+              .clamp(0.0, 1.0);
+
       // Use easeInOut curve
       final easedProgress = _easeInOut(progress);
-      
+
       // Interpolate position
-      final animatedLat = _startLat! + (_targetLat! - _startLat!) * easedProgress;
-      final animatedLng = _startLng! + (_targetLng! - _startLng!) * easedProgress;
-      final animatedBearing = (_startBearing! + (_targetBearing! - _startBearing!) * easedProgress) % 360;
-      
+      final animatedLat =
+          _startLat! + (_targetLat! - _startLat!) * easedProgress;
+      final animatedLng =
+          _startLng! + (_targetLng! - _startLng!) * easedProgress;
+      final animatedBearing = (_startBearing! +
+              (_targetBearing! - _startBearing!) * easedProgress) %
+          360;
+
       // Dispatch event to update state
       add(AnimationUpdateEvent(
         state.copyWith(
@@ -372,7 +325,7 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
           animatedBearing: animatedBearing,
         ),
       ));
-      
+
       // Stop timer when animation completes
       if (progress >= 1.0) {
         timer.cancel();
@@ -380,12 +333,10 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
       }
     });
   }
-  
+
   /// Ease in-out curve function
   double _easeInOut(double t) {
-    return t < 0.5
-        ? 2 * t * t
-        : -1 + (4 - 2 * t) * t;
+    return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
   }
 
   // ---------------- ACCEPT RIDE ----------------
@@ -562,6 +513,7 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
             polylines: routeResult?.polylines ?? state.polylines,
             markers: routeResult?.markers ?? state.markers,
             clearErrorMessage: true,
+            isEndRideEnable: true,
           ),
         );
       } else {
@@ -604,6 +556,8 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
       final routeResult =
           await MapUtils.buildRoutePolyline(pickupLatLng, dropLatLng, true);
 
+      SharedPrefHelper.saveRideData(rideWithAddress);
+
       emit(
         state.copyWith(
           rideRequest: rideWithAddress,
@@ -636,9 +590,67 @@ class MapScreenBloc extends Bloc<MapScreenEvent, MapScreenState> {
         clearMarkers: true,
         isRideRequestAccepted: false,
         isOtpVerified: false,
+        isEndRideEnable: false,
       ),
     );
   }
+
+  Future<void> _onEndRideRequest(
+      EndRideRequest event,
+      Emitter<MapScreenState> emit,
+      ) async {
+    try {
+      emit(state.copyWith(isProcessing: true));
+
+      final token = await SharedPrefHelper.getAuthToken();
+
+      if (event.rideId == null || event.driverId == null) {
+        AppToast.error(event.context, "Ride Id or Driver Id is missing");
+        emit(state.copyWith(isProcessing: false));
+        return;
+      }
+
+      final url = ApiEndpoints.endRide(event.rideId!, event.driverId!);
+
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+
+      print("End Ride Response: ${response.statusCode}");
+      print("End Ride Body: ${response.body}");
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        AppToast.success(event.context, "Ride Ended Successfully");
+
+        // Clear saved ride info
+        SharedPrefHelper.clearRideData();
+
+        // Clear UI ride state
+        emit(state.initialDriverState(
+          lat: state.lat!,
+          lng: state.lng!,
+          bearing: state.bearing!,
+        ));
+        return;
+      }
+
+      // Handle error response
+      AppToast.error(
+        event.context,
+        "Unable to end ride. Code: ${response.statusCode}",
+      );
+    } catch (e) {
+      print("End Ride Error: $e");
+      AppToast.error(event.context, "Something went wrong. Please try again.");
+    } finally {
+      emit(state.copyWith(isProcessing: false));
+    }
+  }
+
 
 // ---------------- HELPERS ----------------
 

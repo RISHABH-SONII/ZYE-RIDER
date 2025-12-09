@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:zye_rides/core/constants/app_images.dart';
+import 'package:zye_rides/core/helpers/shared_pref_helper.dart';
 import 'package:zye_rides/core/localization/app_localization/locales.dart';
 import 'package:zye_rides/core/services/driver_service.dart';
 import 'package:zye_rides/core/theme/colors.dart';
@@ -37,7 +38,6 @@ class _MapScreenState extends State<MapScreen> {
 
   bool _isOtpDialogOpen = false;
   bool _isInitialLocationSet = false;
-
 
   @override
   void initState() {
@@ -118,7 +118,6 @@ class _MapScreenState extends State<MapScreen> {
 
   // ---------------- MAP HELPERS ----------------
 
-  
   Set<Marker> _buildMarkers(MapScreenState state) {
     final markers = Set<Marker>.from(state.markers);
 
@@ -127,7 +126,7 @@ class _MapScreenState extends State<MapScreen> {
       final position = state.animatedLat != null && state.animatedLng != null
           ? LatLng(state.animatedLat!, state.animatedLng!)
           : LatLng(state.lat!, state.lng!);
-      
+
       final bearing = state.animatedBearing ?? state.bearing ?? 0.0;
 
       markers.removeWhere((m) => m.markerId.value == 'currentLocation');
@@ -257,36 +256,40 @@ class _MapScreenState extends State<MapScreen> {
           child: Scaffold(
             backgroundColor: Colors.white,
             appBar: AppBar(
-              backgroundColor: Colors.white,  // This is correct for background
-              elevation: 0,  // Remove shadow for clean look
+              backgroundColor: Colors.white,
+              // This is correct for background
+              elevation: 0,
+              // Remove shadow for clean look
               title: const Text(
                 "Verify OTP",
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 20,
-                  color: Colors.black87,  // Dark text color
+                  color: Colors.black87, // Dark text color
                 ),
               ),
               leading: IconButton(
                 icon: const Icon(
                   Icons.arrow_back_ios_rounded,
-                  color: Colors.black87,  // Dark icon color
+                  color: Colors.black87, // Dark icon color
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
-              systemOverlayStyle: SystemUiOverlayStyle.dark,  // Add this for status bar
+              systemOverlayStyle:
+                  SystemUiOverlayStyle.dark, // Add this for status bar
             ),
             body: VerifyOtpDialogBody(
               rideId: rideId,
               driverId: driverId,
-              customerName: (state.customerName != null && state.customerName!.isNotEmpty)
-                  ? state.customerName!.trim().split(" ").first
-                  : "N/A",
+              customerName:
+                  (state.customerName != null && state.customerName!.isNotEmpty)
+                      ? state.customerName!.trim().split(" ").first
+                      : "N/A",
               onConfirm: (otp) {
                 context.read<MapScreenBloc>().add(
-                  VerifyOtp(otp, rideId, driverId),
-                );
+                      VerifyOtp(otp, rideId, driverId),
+                    );
               },
             ),
           ),
@@ -410,216 +413,35 @@ class _MapScreenState extends State<MapScreen> {
                 right: 20,
                 child: _buildMapControls(context, state),
               ),
-              if (!isOnline)
-                Positioned(
-                  bottom: 20,
-                  left: 0,
-                  right: 0,
-                  child: _buildStatsSummaryCard(),
-                ),
-              if (state.rideRequest != null)
-                Positioned(
-                    bottom: 20,
-                    left: 0,
-                    right: 0,
-                    child: _buildBottomCard(state)),
-              if (state.rideRequest == null) const SizedBox.shrink()
+              // if (!isOnline)
+              //   Positioned(
+              //     bottom: 20,
+              //     left: 0,
+              //     right: 0,
+              //     child: _buildStatsSummaryCard(),
+              //   ),
+              state.rideRequest == null || state.isOtpVerified == true
+                  ? const SizedBox.shrink()
+                  : Positioned(
+                      bottom: 20,
+                      left: 0,
+                      right: 0,
+                      child: _buildAcceptRide(state)),
+
+              state.isEndRideEnable == true &&
+                      (state.rideRequest != null || state.rideRequest != {})
+                  ? Positioned(
+                      bottom: 20,
+                      left: 0,
+                      right: 0,
+                      child: _buildEndRide(context, state))
+                  : const SizedBox.shrink(),
             ],
           ),
         );
       },
     );
   }
-
-  // ---------------- BOTTOM CARD: ACCEPT / OTP ----------------
-
-  Widget _buildBottomCard(MapScreenState state) {
-    if (state.rideRequest == null || state.isOtpVerified == true) {
-      return const SizedBox.shrink();
-    }
-    return _buildAcceptRide(state);
-  }
-
-  // Widget buildVerifyOtpPopupDialog(
-  //     BuildContext dialogContext, String rideId, String driverId) {
-  //   return Container(
-  //     width: double.infinity,
-  //     constraints: const BoxConstraints(
-  //       minHeight: 0,
-  //       maxHeight: double.infinity,
-  //     ),
-  //     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-  //     decoration: const BoxDecoration(
-  //       color: Colors.white,
-  //     ),
-  //     child: Column(
-  //       mainAxisSize: MainAxisSize.min,
-  //       crossAxisAlignment: CrossAxisAlignment.center,
-  //       children: [
-  //         const SizedBox(height: 20),
-  //
-  //         // Paper plane image
-  //         Container(
-  //           padding: const EdgeInsets.all(24),
-  //           decoration: BoxDecoration(
-  //             color: const Color(0xFF0993AC).withOpacity(0.08),
-  //             shape: BoxShape.circle,
-  //           ),
-  //           child: Image.asset(
-  //             "assets/images/paperPlane.png",
-  //             height: 100,
-  //             width: 100,
-  //             fit: BoxFit.contain,
-  //           ),
-  //         ),
-  //
-  //         const SizedBox(height: 32),
-  //
-  //         // Title
-  //         const Text(
-  //           "Enter Verification Code",
-  //           style: TextStyle(
-  //             fontSize: 22,
-  //             fontWeight: FontWeight.w700,
-  //             color: Colors.black87,
-  //           ),
-  //         ),
-  //
-  //         const SizedBox(height: 12),
-  //
-  //         // Description
-  //         Padding(
-  //           padding: const EdgeInsets.symmetric(horizontal: 16),
-  //           child: Text(
-  //             "Please enter the 4-digit OTP shared by the customer to verify their ride",
-  //             textAlign: TextAlign.center,
-  //             style: TextStyle(
-  //               fontSize: 14,
-  //               color: Colors.black.withOpacity(0.55),
-  //               height: 1.5,
-  //             ),
-  //           ),
-  //         ),
-  //
-  //         const SizedBox(height: 40),
-  //
-  //         // OTP Boxes
-  //         Row(
-  //           mainAxisAlignment: MainAxisAlignment.center,
-  //           children: List.generate(
-  //             4,
-  //                 (i) => Padding(
-  //               padding: EdgeInsets.only(
-  //                 left: i == 0 ? 0 : 8,
-  //                 right: i == 3 ? 0 : 8,
-  //               ),
-  //               child: _buildSmallOtpBox(i),
-  //             ),
-  //           ),
-  //         ),
-  //
-  //         const Spacer(),
-  //
-  //         // Confirm button
-  //         GestureDetector(
-  //           onTap: () {
-  //             final otp = _otpValue;
-  //             print("OTP ENTERED: $otp");
-  //
-  //             if (otp.length < 4) {
-  //               AppToast.error(context, "Please enter a valid OTP");
-  //               return;
-  //             }
-  //             context
-  //                 .read<MapScreenBloc>()
-  //                 .add(VerifyOtp(otp, rideId, driverId));
-  //           },
-  //           child: Container(
-  //             width: double.infinity,
-  //             height: 54,
-  //             decoration: BoxDecoration(
-  //               color: const Color(0xFF0993AC),
-  //               borderRadius: BorderRadius.circular(16),
-  //               boxShadow: [
-  //                 BoxShadow(
-  //                   color: const Color(0xFF0993AC).withOpacity(0.3),
-  //                   blurRadius: 12,
-  //                   offset: const Offset(0, 4),
-  //                 ),
-  //               ],
-  //             ),
-  //             child: const Center(
-  //               child: Text(
-  //                 "Confirm",
-  //                 style: TextStyle(
-  //                   color: Colors.white,
-  //                   fontWeight: FontWeight.w600,
-  //                   fontSize: 16,
-  //                   letterSpacing: 0.5,
-  //                 ),
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
-  //
-  //
-  // Widget _buildSmallOtpBox(int index) {
-  //   final hasFocus = _otpFocusNodes[index].hasFocus;
-  //   final hasValue = _otpControllers[index].text.isNotEmpty;
-  //   return Container(
-  //     width: 44,
-  //     height: 48,
-  //     decoration: BoxDecoration(
-  //       color: Colors.white,
-  //       borderRadius: BorderRadius.circular(12),
-  //       border: Border.all(
-  //         color: hasFocus
-  //             ? const Color(0xFF0993AC)
-  //             : hasValue ? const Color(0xFF0993AC).withOpacity(0.5) : Colors.grey.withOpacity(0.3),
-  //         width: hasFocus ? 2.5 : 1.5,
-  //       ),
-  //       boxShadow: [
-  //         if (hasFocus)
-  //           BoxShadow(
-  //             color: const Color(0xFF0993AC).withOpacity(0.15),
-  //             blurRadius: 8,
-  //             offset: const Offset(0, 2),
-  //           )
-  //         else
-  //           BoxShadow(
-  //             color: Colors.black.withOpacity(0.04),
-  //             blurRadius: 4,
-  //             offset: const Offset(0, 2),
-  //           )
-  //       ],
-  //     ),
-  //     child: TextField(
-  //       controller: _otpControllers[index],
-  //       focusNode: _otpFocusNodes[index],
-  //       keyboardType: TextInputType.number,
-  //       textAlign: TextAlign.center,
-  //       style: const TextStyle(
-  //         fontSize: 20,
-  //         fontWeight: FontWeight.bold,
-  //       ),
-  //       maxLength: 1,
-  //       decoration: const InputDecoration(
-  //         counterText: "",
-  //         border: InputBorder.none,
-  //       ),
-  //
-  //       onChanged: (value) => _onOtpChanged(index, value),
-  //       inputFormatters: [
-  //         FilteringTextInputFormatter.digitsOnly,
-  //         LengthLimitingTextInputFormatter(1),
-  //       ],
-  //     ),
-  //   );
-  // }
 
   Widget _buildAcceptRide(MapScreenState state) {
     final data = state.rideRequest!;
@@ -629,6 +451,7 @@ class _MapScreenState extends State<MapScreen> {
     final vehicleId = data["vehicle_id"] ?? "N/A";
     final pickupAddress = data["pickupAddress"] ?? "Resolving address…";
     final dropAddress = data["dropAddress"] ?? "Resolving address…";
+    // data["rideId"] == null || data["driver_id"] == null
 
     return Stack(
       children: [
@@ -744,13 +567,21 @@ class _MapScreenState extends State<MapScreen> {
                       width: double.infinity,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF167489),
+                          backgroundColor: state.isOnline ? const Color(0xFF167489) : Colors.grey.shade400,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                         onPressed: () {
+                          if (!state.isOnline) {
+                            AppToast.error(
+                              context,
+                              "You are offline. Please go online to accept rides.",
+                            );
+                            return;
+                          }
+
                           if (data["rideId"] == null ||
                               data["driver_id"] == null) {
                             AppToast.error(
@@ -812,6 +643,7 @@ class _MapScreenState extends State<MapScreen> {
           child: GestureDetector(
             onTap: () {
               _audioPlayer.stop(); // stop ringtone
+              SharedPrefHelper.clearRideData();
               context.read<MapScreenBloc>().add(ClearRide());
             },
             child: Container(
@@ -829,6 +661,33 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildEndRide(BuildContext context, MapScreenState state) {
+    return GestureDetector(
+      onTap: () {
+        final data = state.rideRequest!;
+          context.read<MapScreenBloc>().add(EndRideRequest(data["rideId"], data["driver_id"],context));
+      },
+      child: Container(
+        alignment: Alignment.center,
+        margin: const EdgeInsets.symmetric(horizontal: 28.0),
+        padding: const EdgeInsets.symmetric(horizontal: 4.0,vertical: 6.0),
+        width: double.infinity,
+        decoration: BoxDecoration(
+            color: Colors.red,
+            borderRadius: BorderRadius.circular(8.0),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.8),
+                blurRadius: 0.5,
+                spreadRadius: 0.5,
+                offset: const Offset(0, 0),
+              )
+            ]),
+        child: const Text("End Ride", style: TextStyle(color: Colors.white,fontWeight: FontWeight.w700,fontSize: 16)),
+      ),
     );
   }
 

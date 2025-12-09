@@ -1,4 +1,6 @@
-  import 'package:shared_preferences/shared_preferences.dart';
+  import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
   class SharedPrefHelper {
     static const String keyUserName = 'user_name';
@@ -19,6 +21,8 @@
     static const String keyDocumentUploaded = 'document_uploaded';
     static const String mobile = 'mobile';
     static const String keyFcmToken = "fcm_token";
+    static const String keyRideData = 'ride_data_json';
+
 
     static Future<bool> saveSelectedMenuIndex(int index) async {
       try {
@@ -240,4 +244,35 @@
         return "";
       }
     }
+
+    static Future<void> saveRideData(Map<String, dynamic> ride) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(keyRideData, jsonEncode(ride));
+      } catch (e) {
+        print("Error saving ride data: $e");
+      }
+    }
+
+    static Future<Map<String, dynamic>?> getRideData() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final jsonString = prefs.getString(keyRideData);
+        if (jsonString == null) return null;
+        return jsonDecode(jsonString);
+      } catch (e) {
+        print("Error getting ride data: $e");
+        return null;
+      }
+    }
+
+    static Future<void> clearRideData() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(keyRideData);
+      } catch (e) {
+        print("Error clearing ride data: $e");
+      }
+    }
+
   }

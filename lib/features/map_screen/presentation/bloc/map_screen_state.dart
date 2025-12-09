@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:equatable/equatable.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -27,6 +29,7 @@ class MapScreenState extends Equatable {
   final Set<Polyline> polylines;
   final Set<Marker> markers;
   final String? customerName;
+  final bool isEndRideEnable;
 
 
   const MapScreenState({
@@ -48,8 +51,42 @@ class MapScreenState extends Equatable {
     this.dropLatLng,
     this.polylines = const {},
     this.markers = const {},
-    this.customerName
+    this.customerName,
+    this.isEndRideEnable = false,
   });
+
+
+  MapScreenState initialDriverState({
+    required double lat,
+    required double lng,
+    required double bearing,
+  }) {
+    return MapScreenState(
+      lat: lat,
+      lng: lng,
+      bearing: bearing,
+      animatedLat: lat,
+      animatedLng: lng,
+      animatedBearing: bearing,
+
+      // reset ride flow
+      isRideRequestAccepted: false,
+      isOtpVerified: false,
+      rideRequest: null,
+      customerName: null,
+      pickupLatLng: null,
+      dropLatLng: null,
+      isEndRideEnable: false,
+
+      // reset visuals
+      polylines: const {},
+      markers: const {},
+
+      // system values reset
+      isProcessing: false,
+      errorMessage: null,
+    );
+  }
 
   MapScreenState copyWith({
     bool? isOnline,
@@ -78,7 +115,8 @@ class MapScreenState extends Equatable {
     bool clearPolylines = false,
     Set<Marker>? markers,
     bool clearMarkers = false,
-    String? customerName
+    String? customerName,
+    bool? isEndRideEnable,
   }) {
     return MapScreenState(
       isOnline: isOnline ?? this.isOnline,
@@ -100,6 +138,7 @@ class MapScreenState extends Equatable {
       polylines: clearPolylines ? {} : (polylines ?? this.polylines),
       markers: clearMarkers ? {} : (markers ?? this.markers),
       customerName: (customerName ?? this.customerName),
+      isEndRideEnable: (isEndRideEnable ?? this.isEndRideEnable),
     );
   }
 
@@ -123,6 +162,7 @@ class MapScreenState extends Equatable {
         dropLatLng,
         polylines,
         markers,
-        customerName
+        customerName,
+        isEndRideEnable
       ];
 }
