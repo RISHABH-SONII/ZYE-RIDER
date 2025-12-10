@@ -117,7 +117,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         print('⚠️ No auth token available, cannot prefetch profile.');
         return;
       }
-
+      print("Bearer Token :::: $token");
       final mobile = event.phone.isNotEmpty == true
           ? event.phone
           : await SharedPrefHelper.getUserMobile();
@@ -136,6 +136,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           print('⚠️ Prefetch profile failed: ${error.message}');
         },
         (user) async {
+          print("User Details : VehicleType : ${user.vehicles?[0].model} vehicleId: ${user.vehicles?[0].registrationNumber}");
           await SharedPrefHelper.saveUserProfile(
             name: user.name ?? "",
             phone: user.phoneNumber ?? "",

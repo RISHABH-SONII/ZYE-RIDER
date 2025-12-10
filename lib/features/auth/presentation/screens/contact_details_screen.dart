@@ -809,9 +809,16 @@ class RegisterFormState extends State<RegisterForm> {
 
   bool _validateEmail(String email) {
     if (email.isEmpty) return true; // Optional field
-    final emailRegExp = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+
+    final emailRegExp = RegExp(
+        r'^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@'
+        r'((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|'
+        r'(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$'
+    );
+
     return emailRegExp.hasMatch(email);
   }
+
 
   bool _validateIndianPhone(String phone) {
     RegExp regExp = RegExp(r'^[6-9]\d{9}$');
@@ -1006,7 +1013,7 @@ class RegisterFormState extends State<RegisterForm> {
       email: _emailController.text.trim(),
       phone: _phoneController.text.trim(),
       gender: _selectedGender!,
-      vehicleType: _selectedVehicleType!,
+      vehicleType: _selectedVehicleType!.toLowerCase(),
       dob: _dobController.text.trim(),
       address: _addressController.text.trim(),
       city: "",
@@ -1024,6 +1031,8 @@ class RegisterFormState extends State<RegisterForm> {
       businessLicense: _files["businessLicense"],
       tradeLicense: _files["tradeLicense"],
     );
+
+    print("Register request ::: $req");
 
     context.read<AuthBloc>().add(RegisterUser(req));
   }

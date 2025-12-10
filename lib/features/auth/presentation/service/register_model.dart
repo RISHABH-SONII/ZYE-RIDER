@@ -45,7 +45,6 @@
 //   });
 // }
 
-
 import 'dart:io';
 
 class RegisterUserRequest {
@@ -97,4 +96,33 @@ class RegisterUserRequest {
     this.businessLicense,
     this.tradeLicense,
   });
+
+  @override
+  String toString() {
+    return '''
+RegisterUserRequest(
+  name: $name,
+  email: $email,
+  phone: $phone,
+  gender: $gender,
+  vehicleType: $vehicleType,
+  dob: $dob,
+  address: $address,
+  city: $city,
+  state: $state,
+  country: $country,
+  deviceDetails: $deviceDetails,
+  vehicleModel: $vehicleModel,
+  vehicleRegNo: $vehicleRegNo,
+  govtId: ${govtId?.path},
+  drivingLicense: ${drivingLicense?.path},
+  insurance: ${insurance?.path},
+  photo: ${photo?.path},
+  carPhotoWithNumberPlate: ${carPhotoWithNumberPlate?.path},
+  regCertificate: ${regCertificate?.path},
+  businessLicense: ${businessLicense?.path},
+  tradeLicense: ${tradeLicense?.path}
+)
+''';
+  }
 }

@@ -9,7 +9,7 @@ final List<Map<String, dynamic>> vehicleOptions = [
     'color': Color(0xFFFFA726), // Orange
   },
   {
-    'value': 'Car',
+    'value': 'Cab',
     'icon': Icons.directions_car,
     'color': const Color(0xFF42A5F5), // Blue
   },

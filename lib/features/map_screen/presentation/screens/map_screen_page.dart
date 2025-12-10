@@ -331,15 +331,15 @@ class _MapScreenState extends State<MapScreen> {
           }
         }
 
-        // 3. Publish success feedback (only when newly updated)
-        if (state.lastPublishTime != null &&
-            (prev == null || prev.lastPublishTime != state.lastPublishTime)) {
-          if (!mounted) return;
-          AppToast.success(
-              context,
-              state.lastPublishDetails ??
-                  'Location updated at ${state.lastPublishTime}');
-        }
+        // // 3. Publish success feedback (only when newly updated)
+        // if (state.lastPublishTime != null &&
+        //     (prev == null || prev.lastPublishTime != state.lastPublishTime)) {
+        //   if (!mounted) return;
+        //   AppToast.success(
+        //       context,
+        //       state.lastPublishDetails ??
+        //           'Location updated at ${state.lastPublishTime}');
+        // }
 
         // 4. New ride request received
         if (prev?.rideRequest == null && state.rideRequest != null) {

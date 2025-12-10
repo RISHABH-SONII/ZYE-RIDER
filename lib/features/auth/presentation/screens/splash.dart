@@ -105,7 +105,7 @@ class _SplashScreenState extends State<SplashScreen>
                 child: FadeTransition(
                   opacity: _opacityAnimation,
                   child: Image.asset(
-                    AppImages.logoDelivery,
+                    AppImages.appLogo,
                     width: 120,
                     height: 120,
                     fit: BoxFit.contain,

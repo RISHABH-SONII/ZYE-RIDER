@@ -83,7 +83,7 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                           ),
                         ),
                         Positioned(
-                          top: 160,
+                          top: 110,
                           child: Column(
                             children: [
                               Text(
@@ -110,9 +110,9 @@ class _ContactNumberScreenState extends State<ContactNumberScreen> {
                             fadeDuration: const Duration(milliseconds: 400),
                             scaleDuration: const Duration(milliseconds: 400),
                             child: Image.asset(
-                              AppImages.logoDelivery,
-                              height: 150,
-                              width: 150,
+                              AppImages.appLogo,
+                              height: 100,
+                              width: 100,
                             ),
                           ),
                         ),

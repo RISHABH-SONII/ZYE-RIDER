@@ -23,6 +23,7 @@ class AppImages {
   static const String icLocation = '$icons/location.png';
 
   static const String logoDelivery = '$logos/logo_delivery.png';
+  static const String appLogo = '$logos/zye_logo.png';
   static const String delivery = '$logos/delivery.png';
 
 
