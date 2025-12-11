@@ -83,7 +83,7 @@ class AuthRepository {
       request.fields["email"] = req.email;
       request.fields["phoneNumber"] = req.phone;
       request.fields["gender"] = req.gender;
-      request.fields["primaryVehicleType"] = req.vehicleType;
+      request.fields["vehicles[0].type"] = req.vehicleType;
       request.fields["dateOfBirth"] = req.dob;
       request.fields["detailedAddress"] = req.address;
       request.fields["city"] = req.city;

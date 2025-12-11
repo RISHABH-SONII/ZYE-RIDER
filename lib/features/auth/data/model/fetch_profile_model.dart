@@ -135,18 +135,21 @@ class FetchProfileResponse {
 }
 
 class Vehicles {
+  String? vehicleType;
   String? model;
   String? registrationNumber;
 
-  Vehicles({this.model, this.registrationNumber});
+  Vehicles({this.vehicleType, this.model, this.registrationNumber});
 
   Vehicles.fromJson(Map<String, dynamic> json) {
+    vehicleType = json['type'];
     model = json['model'];
     registrationNumber = json['registrationNumber'];
   }
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = Map<String, dynamic>();
+    data['type'] = vehicleType;
     data['model'] = model;
     data['registrationNumber'] = registrationNumber;
     return data;
